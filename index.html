@@ -1309,7 +1309,7 @@ function scene(card,w,h,t,d){
   const dist=160,f=2*dist/span,far=400,near=20;
   const V=mul(new Float32Array([f*h/w,0,0,0,0,f,0,0,0,0,-(far+near)/(far-near),-1,0,0,-2*far*near/(far-near),0]),chain(move(0,-midY,-dist)));
   gl.uniformMatrix4fv(un.V,false,V);
-  gl.uniform3fv(un.key,rgb(card.tint).map(v=>.55+v*.45));gl.uniform3fv(un.rim,rgb(card.tint));
+  gl.uniform3fv(un.key,[.78,.78,.78]);gl.uniform3fv(un.rim,[0,0,0]);
   gl.uniform1f(un.stone,info.relic?1:0);
   const draw=(m,M,solid)=>{
     gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.uniform1f(un.solid,solid?1:0);gl.uniformMatrix4fv(un.M,false,M);
@@ -1319,7 +1319,8 @@ function scene(card,w,h,t,d){
   const o=info.act(t)||{},P=sk.parts,p=o.p||[0,0],r=o.r||[0,0,0],head=o.h||[0,0,0];
   const root=chain(move(p[0]||0,16+(p[1]||0),0),turn(r[0]||0,r[1]||0,r[2]||0),move(0,-16,0));
   gl.bindTexture(gl.TEXTURE_2D,sk.tex);
-  const arm=o.ra||[0,-.06],other=o.la||[0,.06],clamp=(v,m)=>Math.max(-m,Math.min(m,v));
+  const calm=v=>[v[0]<-.7&&v[0]>-2.4?-.7:v[0]||0,v[1]||0,v[2]||0];
+  const arm=calm(o.ra||[0,-.06]),other=calm(o.la||[0,.06]),clamp=(v,m)=>Math.max(-m,Math.min(m,v));
   const wx=clamp(head[0]*.3,.18),wy=clamp((head[1]||0)*.3+((arm[0]||0)-(other[0]||0))*.09,.35)+Math.sin(t*1.1)*.05,wz=clamp((head[2]||0)*.35,.15)+Math.sin(t*1.7)*.02;
   const waist=chain(root,move(0,12,0),turn(wx,wy,wz),move(0,-12,0));
   draw(P.torso,waist);
