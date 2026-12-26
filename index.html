@@ -429,6 +429,7 @@ html.light button.x{color:#fff}
 html.light nav button.on,html.light nav button.on *{color:#fff}
 #theme{width:54px;height:54px;padding:0;border-radius:16px;font-size:11px;font-weight:800}
 </style>
+<style>.vs{width:100%;border-collapse:collapse;margin-top:8px}.vs th,.vs td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:center;font-size:13px}.vs th:first-child{text-align:left}.vs td.win{background:#35c46a26}</style>
 <script id="boot">try{if(localStorage.getItem('tv:light'))document.documentElement.classList.add('light')}catch{}</script>
 </head>
 <body>
@@ -438,7 +439,7 @@ html.light nav button.on,html.light nav button.on *{color:#fff}
 <form id="f"><input id="q" placeholder="Search a Minecraft username" autocomplete="off" autocapitalize="off"><button>Search</button></form>
 <nav id="tabs"></nav>
 <div class="bar"><small id="status"></small><span class="tools"><button id="theme"></button><button id="edit" aria-label="Edit mode"><svg viewBox="0 0 100 100" aria-hidden="true"><g class="wing"><path d="M26 40L3 28l11 16L4 48l13 11-7 6 20 4zM74 40l23-12-11 16 10 4-13 11 7 6-20 4z"/></g><path class="rim" d="M50 8l33 19v42L50 92 17 69V27z"/><path class="core" d="M50 16l26 15v34L50 83 24 65V31z"/><g transform="rotate(45 50 50)"><path fill="#fff" d="M43 24h14v38l-7 14-7-14z"/><path fill="#ffb4c1" d="M43 20q7-6 14 0v8H43z"/><path fill="#3b2a10" d="M46.500 68h7L50 76z"/><path stroke="#c9cfe8" stroke-width="3" d="M50 30v30"/></g><path fill="#fff" d="M81 6l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" class="star"/></svg><small>Edit</small></button><button id="menubtn" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 6.500C7 2.500 10 2.500 12 5.500s5 3 8.500-1M3.500 13C7 9 10 9 12 12s5 3 8.500-1M3.500 19.500C7 15.500 10 15.500 12 18.500s5 3 8.500-1"/></svg></button></span></div>
-<div id="panel" hidden><div class="line"><button id="reload">Refresh</button><button id="save">Saves</button></div>
+<div id="panel" hidden><div class="line"><button id="reload">Refresh</button><button id="save">Saves</button><button id="favs">Favourites</button></div>
 <div class="line"><button data-ov="all">All tiers</button><button data-ov="cur">Current</button><button data-ov="ret">Retired</button></div>
 <div class="line"><button data-pop>Popular creators</button></div></div>
 <div class="note" id="note" hidden>Custom edits on this device. Not real MCTiers rankings.</div>
@@ -899,7 +900,7 @@ function epicProfile(p,key,banner){
   <div class="orbitx"><div class="spin">${orbit}</div><div class="core"><b>${esc(p.points)}</b><small>${rankNow(p)?'points &middot; #'+esc(rankNow(p)):'points'}</small></div></div>
   ${lastTier(p)?`<div class="rune">last new tier ${monthYear(lastTier(p))}</div>`:''}
   <h3 class="rune">TROPHIES</h3>${shards}
-  <button id="lookbtn">Change look</button><button id="cfg">Configure tiers</button></div>`;
+  <button id="fav">${isFav(p.uuid)?'Remove favourite':'Add favourite'}</button><button id="vs">Compare</button><button id="lookbtn">Change look</button><button id="cfg">Configure tiers</button></div>`;
 }
 // every banner for a top player, a retired relic or a creator is decided here
 // Backgrounds follow the live top 100. Leave it and the background goes; come back and it is the same one.
@@ -1788,7 +1789,7 @@ function showProfile(raw){
   const who=bgKey(p,place),own=autoKey(p,place),move=activeLook(p.uuid)?.anim||(ACTS[own]?own:'');
   if(EPIC[who]){$('out').innerHTML=epicProfile(p,who,`<div class="row card prof yt"><div class="banner ytb epic w-${who}">${epicArt(p,who)}</div></div>`);dropViewer();mount3d(p,move);watch();return;}
   const scene=who?sceneArt(who,power(place)):'',W=scene&&world(who,scene);
-  $('out').innerHTML=(W?W.bg:'')+'<button class="x" data-x aria-label="Close profile">&times;</button>'+(W&&W.title?`<div class="epithet">${esc(W.title)}</div>`:'')+(look_=>look_.art?`<div class="row card prof ${look_.cls}"><div ${look_.attr}>${look_.art}${skin(p)}</div></div>`:'')(dress(p,place,{cls:'',attr:'class="banner ytb"',art:''}))+'<div id="skinslot"></div>'+row(p,`<small class="title">${title(p.points)}</small><br><small>${rank}${esc(p.points)} points</small>`)+'<button id="lookbtn" style="width:100%">Change look</button><button id="cfg" style="width:100%">Configure tiers</button>'+(list||'<p>No tiers yet.</p>');
+  $('out').innerHTML=(W?W.bg:'')+'<button class="x" data-x aria-label="Close profile">&times;</button>'+(W&&W.title?`<div class="epithet">${esc(W.title)}</div>`:'')+(look_=>look_.art?`<div class="row card prof ${look_.cls}"><div ${look_.attr}>${look_.art}${skin(p)}</div></div>`:'')(dress(p,place,{cls:'',attr:'class="banner ytb"',art:''}))+'<div id="skinslot"></div>'+row(p,`<small class="title">${title(p.points)}</small><br><small>${rank}${esc(p.points)} points</small>`)+'<div class="line"><button id="fav" style="flex:1">'+(isFav(p.uuid)?'Remove favourite':'Add favourite')+'</button><button id="vs" style="flex:1">Compare</button></div><button id="lookbtn" style="width:100%">Change look</button><button id="cfg" style="width:100%">Configure tiers</button>'+(list||'<p>No tiers yet.</p>');
   if(move&&(!activeLook(p.uuid)||document.querySelector?.('.card.prof .banner'))){dropViewer();document.querySelector?.('#skinslot')?.remove();mount3d(p,move);}else mountSkin(raw);
   watch();
 }
@@ -2012,6 +2013,59 @@ $('out').onpointerdown=e=>{
 };
 $('out').onpointerup=$('out').onpointercancel=$('out').onpointerleave=letGo;
 $('out').oncontextmenu=e=>{if(e.target.closest?.('[data-peek]'))e.preventDefault();};
+// favourite players, and two players side by side
+let favs=load('favs')||[];
+function isFav(id){return favs.some(f=>f.uuid===id);}
+function toggleFav(p,button){
+  favs=isFav(p.uuid)?favs.filter(f=>f.uuid!==p.uuid):[...favs,{uuid:p.uuid,name:names[p.uuid]||p.name}];
+  save('favs',favs);button.textContent=isFav(p.uuid)?'Remove favourite':'Add favourite';
+}
+const closeButton='<button class="x" data-a="close" aria-label="Close">&times;</button>';
+function favMenu(){
+  menuFor='';
+  const d=$('dlg');
+  d.innerHTML=closeButton+'<b style="font-size:18px">Favourites</b>'
+    +(favs.length?favs.map(f=>`<div class="line"><button data-go="${esc(f.uuid)}" data-name="${esc(f.name)}" style="flex:1">${esc(f.name)}</button></div>`).join(''):'<p><small>None yet. Open a player and tap Add favourite.</small></p>');
+  d.onchange=null;
+  d.onclick=e=>{
+    const t=e.target.closest('button');if(!t)return;
+    if(t.dataset.a==='close')return d.close();
+    if(t.dataset.go){d.close();search({uuid:t.dataset.go,name:t.dataset.name});scrollTo(0,0);}
+  };
+  if(!d.open)d.showModal();
+}
+function versus(a,b){
+  const x=mine(a),y=mine(b),nx=names[x.uuid]||x.name,ny=names[y.uuid]||y.name;
+  const keys=Object.keys(MODES).filter(k=>x.rankings?.[k]||y.rankings?.[k]);
+  const cell=(r,o)=>`<td class="${points(r)>points(o)?'win':''}">${r?badge(r,''):'<small>none</small>'}</td>`;
+  return `<table class="vs"><tr><th></th><th>${esc(nx)}</th><th>${esc(ny)}</th></tr>
+    <tr><th>Points</th><td class="${x.points>y.points?'win':''}"><b>${esc(x.points)}</b></td><td class="${y.points>x.points?'win':''}"><b>${esc(y.points)}</b></td></tr>`
+    +keys.map(k=>`<tr><th>${icon(k,22)} ${esc(MODES[k])}</th>${cell(x.rankings?.[k],y.rankings?.[k])}${cell(y.rankings?.[k],x.rankings?.[k])}</tr>`).join('')+'</table>';
+}
+function compare(first){
+  menuFor='';
+  const d=$('dlg'),mineName=names[first.uuid]||first.name;
+  const picks=favs.filter(f=>f.uuid!==first.uuid);
+  d.innerHTML=closeButton+`<b style="font-size:18px">Compare ${esc(mineName)}</b>
+    <div class="line"><input id="vn" maxlength="16" placeholder="Other player's username" autocapitalize="off" style="flex:1"><button data-a="vs">Go</button></div>
+    <div class="chips">${picks.map(f=>`<button data-with="${esc(f.name)}">${esc(f.name)}</button>`).join('')}</div><div id="vsout"></div>`;
+  let turn=0;
+  const run=async name=>{
+    name=name.trim();if(!name)return;
+    const mineTurn=++turn,out=$('vsout');out.innerHTML='<div class="skel"></div>';
+    try{const other=await fetchPlayer({name});if(mineTurn===turn)out.innerHTML=versus(first,other);}
+    catch(err){if(mineTurn===turn)out.innerHTML=`<p>Could not load ${esc(name)}: ${esc(err.message)}</p>`;}
+  };
+  d.onchange=null;
+  d.onclick=e=>{
+    const t=e.target.closest('button');if(!t)return;
+    if(t.dataset.a==='close')return d.close();
+    if(t.dataset.a==='vs')return run($('vn').value);
+    if(t.dataset.with)run(t.dataset.with);
+  };
+  if(!d.open)d.showModal();
+}
+if($('favs'))$('favs').onclick=favMenu;
 $('out').onclick=e=>{
   if(Date.now()-heldAt<400)return; // letting go of a hold is not a tap
   const b=e.target.closest('button')?.dataset;
@@ -2031,6 +2085,8 @@ $('out').onclick=e=>{
     if(b.pk!==undefined){pk=b.pk;return draw();}
   }
   if(e.target.closest('.title'))return rankGuide();
+  if(e.target.closest('#fav'))return toggleFav(profile,e.target.closest('#fav'));
+  if(e.target.closest('#vs'))return compare(profile);
   if(e.target.closest('#lookbtn'))return lookMenu(profile);
   if(e.target.closest('#cfg'))return menu(profile);
   const r=e.target.closest('.row[data-id]');
