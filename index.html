@@ -445,6 +445,7 @@ html.light nav button.on,html.light nav button.on *{color:#fff}
 html.light .row.card.arsa:not(.elite) .info .nm{background:none;color:var(--text)}
 </style>
 <style>.row.card:not(.relic):not(.prof) .banner canvas.aura,.row.card:not(.relic):not(.prof) .banner .fx{display:none!important}</style>
+<style>.row.card:not(.prof) .banner img.moved{animation:none!important;translate:none!important;transform-origin:50% 100%;will-change:transform}</style>
 <script id="boot">try{if(localStorage.getItem('tv:light'))document.documentElement.classList.add('light')}catch{}</script>
 </head>
 <body>
@@ -500,7 +501,7 @@ const seen=typeof IntersectionObserver==='undefined'?null:new IntersectionObserv
     else lookup(id).then(p=>{if(p)el.textContent=p.username;});
   }
 });
-const watch=()=>{auraWatch();if(seen){seen.disconnect();$('out').querySelectorAll('.row[data-id]').forEach(r=>seen.observe(r));}};
+const watch=()=>{auraWatch();MOVES100.apply();if(seen){seen.disconnect();$('out').querySelectorAll('.row[data-id]').forEach(r=>seen.observe(r));}};
 
 // tier editing. Unsaved changes are lost when the app closes.
 const BASE={HT1:60,LT1:45,HT2:30,LT2:20,HT3:10,LT3:6,HT4:4,LT4:3,HT5:2,LT5:1};
@@ -1083,6 +1084,48 @@ const eye=typeof IntersectionObserver==='undefined'?null:new IntersectionObserve
   for(const x of list)x.isIntersecting?live.add(x.target):live.delete(x.target);
   if(live.size&&!ticking){ticking=true;requestAnimationFrame(frame);}
 },{rootMargin:'40px'});
+// top 100 cards: the whole character moves (no joints). 20 moves x 5 styles, one combination per rank
+const MOVES100=(()=>{
+  // a key is [time, x%, y%, rotate, scaleX, scaleY, turn]; x and y are shares of the character's own size
+  const R=[0,0,0,0,1,1,0],k=(at,o={})=>[at,o.x||0,o.y||0,o.r||0,o.sx??o.s??1,o.sy??o.s??1,o.t||0];
+  const M=[
+    ['jump',1900,[k(0),k(.15,{sx:1.08,sy:.9}),k(.4,{y:-18,sx:.96,sy:1.05}),k(.65),k(.75,{sx:1.07,sy:.92}),k(.85),k(1)]],
+    ['double hop',2200,[k(0),k(.14,{y:-10}),k(.28),k(.42,{y:-16}),k(.56),k(1)]],
+    ['spin',3200,[k(0),k(.45),k(.8,{t:360,y:-6}),k(1,{t:360})]],
+    ['backflip',3400,[k(0),k(.45),k(.52,{sx:1.08,sy:.9}),k(.66,{y:-22,r:-180}),k(.8,{r:-360}),k(1,{r:-360})]],
+    ['sway',2600,[k(0),k(.25,{r:-9}),k(.75,{r:9}),k(1)]],
+    ['moonwalk',3600,[k(0),k(.45,{x:-16,r:5}),k(.55,{x:-16,r:-5}),k(1,{r:0})]],
+    ['dash',2800,[k(0),k(.3),k(.38,{x:-18,r:-12}),k(.55,{x:18,r:12}),k(.7),k(1)]],
+    ['bounce',1100,[k(0,{sx:1.08,sy:.9}),k(.5,{y:-9,sx:.95,sy:1.06}),k(1,{sx:1.08,sy:.9})]],
+    ['tornado',3000,[k(0),k(.35),k(.6,{y:-18,t:540,s:.92}),k(.85,{t:1080}),k(1,{t:1080})]],
+    ['orbit',4200,[k(0),k(.25,{x:11,y:-7,r:4}),k(.5,{y:-14}),k(.75,{x:-11,y:-7,r:-4}),k(1)]],
+    ['bow',3300,[k(0),k(.5),k(.65,{y:3,sy:.8,sx:1.06}),k(.78,{y:3,sy:.8,sx:1.06}),k(.9),k(1)]],
+    ['shake',2400,[k(0),k(.55),k(.6,{x:-6,r:-4}),k(.65,{x:6,r:4}),k(.7,{x:-6,r:-4}),k(.75,{x:6,r:4}),k(.8),k(1)]],
+    ['punch in',2500,[k(0),k(.5),k(.62,{s:1.2,y:2}),k(.72,{s:1.16,y:2}),k(.85),k(1)]],
+    ['pendulum',3000,[k(0,{r:-14,x:-6}),k(.5,{r:14,x:6}),k(1,{r:-14,x:-6})]],
+    ['teleport',3600,[k(0),k(.6),k(.68,{sx:.05,sy:1.25}),k(.76,{x:14,sx:.05,sy:1.25}),k(.84,{x:14}),k(.9,{x:14}),k(.95,{sx:.05,sy:1.2}),k(1)]],
+    ['cartwheel',3800,[k(0),k(.35),k(.5,{x:-13,y:-10,r:-180}),k(.65,{r:-360}),k(1,{r:-360})]],
+    ['stomp',2000,[k(0),k(.45,{y:-12,r:-6}),k(.55,{sx:1.16,sy:.82}),k(.65),k(1)]],
+    ['heartbeat',1500,[k(0),k(.12,{s:1.09}),k(.24),k(.36,{s:1.12}),k(.55),k(1)]],
+    ['swoop',3400,[k(0),k(.3,{x:-14,y:-15,r:-10}),k(.55,{y:-3}),k(.75,{x:14,y:-15,r:10}),k(1)]],
+    ['drop in',3600,[k(0),k(.55),k(.66,{y:-28,sy:1.1,sx:.93}),k(.76,{sx:1.15,sy:.84}),k(.86,{y:-5}),k(1)]]];
+  //          mirrored, speed, size, lean
+  const STYLE=[[1,1,1,0],[-1,1,1,5],[1,1.4,1.2,0],[1,.72,.8,-4],[-1,.82,1.1,-7]];
+  function apply(){
+    for(const img of document.querySelectorAll?.('.row.card:not(.prof):not(.relic) .banner img')||[]){
+      const row=img.closest('.row'),rank=parseInt(row.querySelector('.rank')?.textContent,10);
+      if(!(rank>=1&&rank<=100)||img.dataset.move===String(rank)||!img.animate)continue;
+      img.getAnimations().forEach(a=>a.id==='move100'&&a.cancel());
+      const i=rank-1,[,ms,keys]=M[i%20],[side,slow,size,lean]=STYLE[Math.floor(i/20)],amp=size*(rank<=10?1.15:1);
+      const frames=keys.map(([at,x,y,r,sx,sy,t],n)=>({offset:at,easing:'ease-in-out',
+        transform:`perspective(700px) translate(${x*amp*side}%,${y*amp}%) rotate(${r*(Math.abs(r)>=180?1:amp)*side+(at>0&&at<1?lean*(n%2?1:-1):0)}deg) rotateY(${t*side}deg) scale(${1+(sx-1)*amp},${1+(sy-1)*amp})`}));
+      img.style.transformOrigin=keys.some(q=>Math.abs(q[3])>=180)?'50% 50%':''; // flips turn about the middle
+      img.classList.add('moved');img.dataset.move=rank;
+      img.animate(frames,{id:'move100',duration:ms*slow,iterations:Infinity,composite:'add'});
+    }
+  }
+  return{apply,names:M.map(m=>m[0])};
+})();
 function auraWatch(){
   if(!eye)return;
   eye.disconnect();live.clear();$('out').querySelectorAll('canvas.aura').forEach(el=>eye.observe(el));
