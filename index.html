@@ -2086,11 +2086,11 @@ function loadImage(src,web){
   return new Promise(done=>{const i=new Image();if(web)i.crossOrigin='anonymous';i.onload=()=>done(i);i.onerror=()=>done(null);i.src=src;});
 }
 async function profilePicture(){
-  for(const el of $('out').querySelectorAll('[class*="bg-"],[class*="w-"]'))for(const c of el.classList){
-    let v=bgData?.get(c);
-    if(!v)continue;
-    if(v==='@')v=globalThis.TierVaultApp?.picture(c);
-    if(v)return loadImage('data:image/webp;base64,'+v);
+  // use whatever picture is showing: the top ten keep theirs in the styles, everyone else in bgdata
+  useBackgrounds();
+  for(const el of $('out').querySelectorAll('.world,.banner')){
+    const found=getComputedStyle(el).backgroundImage.match(/data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+\/=]+/);
+    if(found)return loadImage(found[0]);
   }
   return null;
 }
