@@ -902,7 +902,7 @@ function epicProfile(p,key,banner){
   <div class="orbitx"><div class="spin">${orbit}</div><div class="core"><b>${esc(p.points)}</b><small>${rankNow(p)?'points &middot; #'+esc(rankNow(p)):'points'}</small></div></div>
   ${lastTier(p)?`<div class="rune">last new tier ${monthYear(lastTier(p))}</div>`:''}
   <h3 class="rune">TROPHIES</h3>${shards}
-  <button id="fav">${isFav(p.uuid)?'Remove favourite':'Add favourite'}</button><button id="vs">Compare</button><button id="lookbtn">Change look</button><button id="cfg">Configure tiers</button></div>`;
+  <div class="line"><button data-img="copy" style="flex:1">Copy as image</button><button data-img="share" style="flex:1">Share image</button></div><button id="fav">${isFav(p.uuid)?'Remove favourite':'Add favourite'}</button><button id="vs">Compare</button><button id="lookbtn">Change look</button><button id="cfg">Configure tiers</button></div>`;
 }
 // every banner for a top player, a retired relic or a creator is decided here
 // Backgrounds follow the live top 100. Leave it and the background goes; come back and it is the same one.
@@ -1733,7 +1733,7 @@ function legendProfile(p){
   <div class="orbitx"><div class="spin">${orbit}</div><div class="core"><b>${esc(p.points)}</b><small>points left behind</small></div></div>
   ${lastTier(p)?`<div class="rune">last new tier ${monthYear(lastTier(p))}</div>`:''}
   <h3 class="rune">MEMORY FRAGMENTS</h3>${shards||'<p>Nothing remains.</p>'}
-  <button id="cfg">Configure tiers</button></div>`;
+  <div class="line"><button data-img="copy" style="flex:1">Copy as image</button><button data-img="share" style="flex:1">Share image</button></div><button id="cfg">Configure tiers</button></div>`;
 }
 function mountSkin(p){
   const at=$('skinslot');
@@ -1791,7 +1791,7 @@ function showProfile(raw){
   const who=bgKey(p,place),own=autoKey(p,place),move=activeLook(p.uuid)?.anim||(ACTS[own]?own:'');
   if(EPIC[who]){$('out').innerHTML=epicProfile(p,who,`<div class="row card prof yt"><div class="banner ytb epic w-${who}">${epicArt(p,who)}</div></div>`);dropViewer();mount3d(p,move);watch();return;}
   const scene=who?sceneArt(who,power(place)):'',W=scene&&world(who,scene);
-  $('out').innerHTML=(W?W.bg:'')+'<button class="x" data-x aria-label="Close profile">&times;</button>'+(W&&W.title?`<div class="epithet">${esc(W.title)}</div>`:'')+(look_=>look_.art?`<div class="row card prof ${look_.cls}"><div ${look_.attr}>${look_.art}${skin(p)}</div></div>`:'')(dress(p,place,{cls:'',attr:'class="banner ytb"',art:''}))+'<div id="skinslot"></div>'+row(p,`<small class="title">${title(p.points)}</small><br><small>${rank}${esc(p.points)} points</small>`)+'<div class="line"><button id="fav" style="flex:1">'+(isFav(p.uuid)?'Remove favourite':'Add favourite')+'</button><button id="vs" style="flex:1">Compare</button></div><button id="lookbtn" style="width:100%">Change look</button><button id="cfg" style="width:100%">Configure tiers</button>'+(list||'<p>No tiers yet.</p>');
+  $('out').innerHTML=(W?W.bg:'')+'<button class="x" data-x aria-label="Close profile">&times;</button>'+(W&&W.title?`<div class="epithet">${esc(W.title)}</div>`:'')+(look_=>look_.art?`<div class="row card prof ${look_.cls}"><div ${look_.attr}>${look_.art}${skin(p)}</div></div>`:'')(dress(p,place,{cls:'',attr:'class="banner ytb"',art:''}))+'<div id="skinslot"></div>'+row(p,`<small class="title">${title(p.points)}</small><br><small>${rank}${esc(p.points)} points</small>`)+'<div class="line"><button data-img="copy" style="flex:1">Copy as image</button><button data-img="share" style="flex:1">Share image</button></div><div class="line"><button id="fav" style="flex:1">'+(isFav(p.uuid)?'Remove favourite':'Add favourite')+'</button><button id="vs" style="flex:1">Compare</button></div><button id="lookbtn" style="width:100%">Change look</button><button id="cfg" style="width:100%">Configure tiers</button>'+(list||'<p>No tiers yet.</p>');
   if(move&&(!activeLook(p.uuid)||document.querySelector?.('.card.prof .banner'))){dropViewer();document.querySelector?.('#skinslot')?.remove();mount3d(p,move);}else mountSkin(raw);
   watch();
 }
@@ -2068,11 +2068,86 @@ function compare(first){
   if(!d.open)d.showModal();
 }
 if($('favs'))$('favs').onclick=favMenu;
+
+// the open profile drawn as one picture, for pasting into a chat (never saved to the gallery)
+function loadImage(src,web){
+  return new Promise(done=>{const i=new Image();if(web)i.crossOrigin='anonymous';i.onload=()=>done(i);i.onerror=()=>done(null);i.src=src;});
+}
+async function profilePicture(){
+  for(const el of $('out').querySelectorAll('[class*="bg-"],[class*="w-"]'))for(const c of el.classList){
+    let v=bgData?.get(c);
+    if(!v)continue;
+    if(v==='@')v=globalThis.TierVaultApp?.picture(c);
+    if(v)return loadImage('data:image/webp;base64,'+v);
+  }
+  return null;
+}
+async function drawCard(raw){
+  const p=mine(raw),id=encodeURIComponent(p.uuid),name=names[p.uuid]||p.name;
+  const [back,body]=await Promise.all([profilePicture(),
+    loadImage(`${CRAFTY}/3d/full/${id}`,true).then(i=>i||loadImage(`https://crafthead.net/armor/body/${id}`,true))]);
+  const list=ordered(p.rankings),W=1080,rows=Math.ceil(list.length/2),H=1150+rows*130+90;
+  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+  const g=canvas.getContext('2d');
+  g.fillStyle='#0b0d14';g.fillRect(0,0,W,H);
+  if(back){const k=Math.max(W/back.width,1000/back.height);g.save();g.beginPath();g.rect(0,0,W,1000);g.clip();g.drawImage(back,(W-back.width*k)/2,(1000-back.height*k)/2,back.width*k,back.height*k);g.restore();}
+  else{const sky=g.createLinearGradient(0,0,0,1000);sky.addColorStop(0,'#2a2158');sky.addColorStop(1,'#0b0d14');g.fillStyle=sky;g.fillRect(0,0,W,1000);}
+  const fade=g.createLinearGradient(0,650,0,1000);fade.addColorStop(0,'#0b0d1400');fade.addColorStop(1,'#0b0d14');g.fillStyle=fade;g.fillRect(0,650,W,351);
+  if(body){const k=Math.min(560/body.width,760/body.height);g.drawImage(body,(W-body.width*k)/2,900-body.height*k,body.width*k,body.height*k);}
+  g.textAlign='center';g.textBaseline='middle';
+  const text=(t,x,y,size,colour,max)=>{g.font=`800 ${size}px system-ui,sans-serif`;g.fillStyle=colour;g.fillText(t,x,y,max);};
+  text(name,W/2,960,84,'#fff',W-60);
+  const rank=rankOf(p.points),place=rankNow(p);
+  text(rank[1],W/2,1040,42,rank[3]);
+  text(`${p.points} points${place?'  ·  #'+place+' overall':''}`,W/2,1100,36,'#c3c8da');
+  // tier boxes take their colours from the ones on screen
+  const probe=document.createElement('div');probe.style.cssText='position:absolute;left:-999px';document.body.appendChild(probe);
+  for(let i=0;i<list.length;i++){
+    const [mode,r]=list[i],x=parts(r),left=40+(i%2)*510,top=1150+Math.floor(i/2)*130;
+    probe.innerHTML=pill(x.t,'',undefined,x.retired);
+    const look=getComputedStyle(probe.firstElementChild);
+    g.fillStyle='#161a28';g.beginPath();g.roundRect(left,top,490,114,24);g.fill();
+    const icn=ICONS[mode]&&await loadImage(ICONS[mode]);
+    if(icn)g.drawImage(icn,left+22,top+25,64,64);
+    g.textAlign='left';
+    text(MODES[mode]||mode,left+108,top+(x.peak?42:57),36,'#fff',210);
+    if(x.peak)text('Peak '+x.peak,left+108,top+84,26,'#9aa1b8');
+    g.fillStyle=look.backgroundColor==='rgba(0, 0, 0, 0)'?'#2b3042':look.backgroundColor;
+    g.beginPath();g.roundRect(left+328,top+24,140,66,33);g.fill();
+    g.textAlign='center';text(x.t,left+398,top+58,34,look.color);
+  }
+  probe.remove();
+  // edited tiers are always labelled, so the picture can't pass for the real ranking
+  if(p.edited){
+    g.fillStyle='#b3261e';g.fillRect(0,0,W,84);text('CUSTOM TIERS - NOT OFFICIAL',W/2,44,40,'#fff');
+  }
+  text('TierVault (unofficial)',W/2,H-42,28,'#6f7690');
+  return canvas;
+}
+async function profileImage(button,share){
+  if(!profile||button.disabled)return;
+  const label=button.textContent,say=t=>{button.textContent=t;setTimeout(()=>{button.textContent=label;button.disabled=false;},2500);};
+  button.disabled=true;button.textContent='Making image...';
+  try{
+    const app=globalThis.TierVaultApp;
+    if(!app&&location.protocol==='file:'&&/Android.*wv\)/.test(navigator.userAgent))return say('Install the newest APK first');
+    const canvas=await drawCard(profile);
+    if(app){
+      if(!app.image(canvas.toDataURL('image/png').split(',')[1],share))throw new Error('app');
+    }else{
+      const blob=await new Promise(done=>canvas.toBlob(done,'image/png'));
+      if(share)await navigator.share({files:[new File([blob],'tiervault.png',{type:'image/png'})]});
+      else await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+    }
+    say(share?'Opening share...':'Copied. Now paste it');
+  }catch(err){say(share?'Could not share':'Could not copy');}
+}
 $('out').onclick=e=>{
   if(Date.now()-heldAt<400)return; // letting go of a hold is not a tap
   const b=e.target.closest('button')?.dataset;
   if(b){
     if(b.x!==undefined)return closeProfile();
+    if(b.img!==undefined)return profileImage(e.target.closest('button'),b.img==='share');
     if(b.cdel!==undefined){creatorsGone=creatorsGone.concat(b.cdel);save('creatorsGone',creatorsGone);return setCreators(creators.filter(n=>n!==b.cdel));}
     if(b.ytmore!==undefined){ytShown+=40;return draw();}
     if(b.cadd!==undefined){
