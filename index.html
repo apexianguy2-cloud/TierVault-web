@@ -2240,7 +2240,9 @@ function useBackgrounds(){
   for(const el of document.querySelectorAll('[class*="bg-"],[class*="w-"]'))for(const c of el.classList){
     if(bgOn.has(c)||!bgData.has(c))continue;
     bgOn.add(c);const v=bgData.get(c); // '@' = the APK build keeps this picture as its own file
-    css+=`.${c}{--bg:url(${v==='@'?'file:///android_asset/bg/'+c+'.webp':'data:image/webp;base64,'+v})}`;
+    // inside the app, ask Android for the picture directly: that works wherever the page was loaded from
+    const data=v==='@'?globalThis.TierVaultApp?.picture?.(c):v;
+    css+=`.${c}{--bg:url(${data?'data:image/webp;base64,'+data:'file:///android_asset/bg/'+c+'.webp'})}`;
   }
   if(css){const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);}
 }
