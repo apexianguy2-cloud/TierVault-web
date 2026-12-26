@@ -1582,18 +1582,10 @@ function scene(card,w,h,t,d){
     draw(P[name],m);return m;
   };
   const sx=4+P.aw/2;
-  const beat=(t+info.sig*.7)%3.6;
-  if((TOOLS.has(info.item)||info.item==='pot')&&beat<.5){const sw=Math.sin(beat/.5*Math.PI);arm[0]-=sw*1.5;arm[1]+=sw*.25;}
   const right=limb('ra',arm,-sx,22,waist);
   limb('la',other,sx,22,waist);
   limb('rl',o.rl||[0,0],-2,12,root);limb('ll',o.ll||[0,0],2,12,root);
   if(info.crown)draw(mesh(sk.hat?'crownHat':'crownBare'),hm,true);
-  if(info.item){
-    const k=info.item,tool=TOOLS.has(k),size={sword:.82,axe:.82,mace:.82,spear:.95,broom:1,trophy:.85,pumpkin:.7,vanilla:.7}[k]||.6;
-    // tools point forward out of the fist, everything else is held upright; both follow the arm exactly
-    const M=chain(right,move(0,-9,1.8),turn(tool?1.2:k==='broom'?.25:.3,tool?-.95:-.4,0),new Float32Array([size,0,0,0,0,size,0,0,0,0,size,0,0,0,0,1]));
-    draw(mesh(k),M,true);
-  }
   return{feet,unit,x:p[0]||0,y:p[1]||0};
 }
 const cards=new Set(),live=new Set();let running=false,last=0;
