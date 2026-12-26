@@ -399,6 +399,37 @@ canvas.aura.sky{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:-1;
 </style>
 <style>.moves{display:flex;flex-wrap:wrap;gap:6px;max-height:150px;overflow:auto}.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.thumbs .thumb{aspect-ratio:2/3;padding:0;background:var(--bg) center/cover;position:relative}.thumb span{position:absolute;left:0;right:0;bottom:0;background:#000a;font-size:10px;padding:2px}#dlg .moves .on,#dlg .thumb.on,#dlg [data-l].on{outline:3px solid #ffd56b}</style>
 <style>.pv{display:flex;justify-content:center;min-height:220px;position:sticky;top:-14px;background:var(--bg);z-index:2}.emotes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.emotes button{font-size:12px}#dlg .emotes .on{outline:3px solid #ffd56b}</style>
+<style>
+/* anyone ranked 1-10 gets the big background, including players who just got there */
+.row.card.big10 .top{flex-wrap:wrap}
+.row.card.big10 .banner,.row.card.yt.big10 .banner.ytb,.row.card.prof.big10 .banner,.row.card.yt.prof.big10 .banner.ytb.scene{width:100%;height:480px!important;clip-path:none;border-radius:12px;padding:0;justify-content:center;position:relative;overflow:hidden}
+.row.card.big10 .banner img.stand,.row.card.big10 .banner img:not(.stand),.row.card.prof.big10 .banner img{width:250px;height:250px;object-fit:contain;object-position:bottom}
+.row.card.big10:not(.relic) .banner:not(.epic) img{align-self:flex-end;margin-bottom:6%}
+.row.card.big10 .banner .rank{position:absolute;left:12px;top:6px;z-index:4}
+/* extra lighting on the backgrounds: sky glow, darker edges, shaded floor */
+.banner.epic::before,.banner.scene::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(70% 42% at 50% 8%,#fff3d626,transparent 70%),radial-gradient(60% 14% at 50% 94%,#0009,transparent 72%),radial-gradient(125% 90% at 50% 45%,transparent 58%,#000a),linear-gradient(180deg,#5b7cff14,transparent 45%,#ff9a3c17)}
+/* bright mode */
+html.light:has(#out .world){--bg:#0b0d14;--card:#151926;--line:#262c40;--text:#f2f4fb;--dim:#c3c8da;--acc:#8b7cff;color-scheme:dark}
+html.light:has(#out .world) body{background:var(--bg);color:var(--text)}
+html.light:not(:has(#out .world)) .info .title{filter:brightness(.62) saturate(1.5)}
+html.light{--bg:#eef0f7;--card:#fff;--line:#d3d7e6;--text:#171b2c;--dim:#5a617a;--acc:#6b57f0;color-scheme:light}
+html.light body{background:radial-gradient(900px 400px at 50% -100px,#cfc8ff,transparent),var(--bg);background-repeat:no-repeat}
+html.light h1 .word{filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 1px #0008)}
+html.light .r1{background:linear-gradient(90deg,#ffecb0,var(--card) 70%)}
+html.light .r2{background:linear-gradient(90deg,#e1e7f0,var(--card) 70%)}
+html.light .r3{background:linear-gradient(90deg,#f8ddc6,var(--card) 70%)}
+html.light .row.card.elite{background:linear-gradient(var(--card),var(--card)) padding-box,conic-gradient(from var(--ang),var(--f1),var(--f2),var(--f1),#8a90a6,var(--f1),var(--f2),var(--f1),#8a90a6,var(--f1)) border-box}
+html.light .card.elite .info .nm{background:none;color:var(--text);-webkit-text-fill-color:var(--text);animation:none}
+html.light .pill,html.light .reg,html.light .av{background:#e4e7f2}
+html.light .pill{filter:brightness(.62) saturate(1.4)}
+html.light .NA{color:#c02f2f}html.light .EU{color:#137a3c}html.light .AS{color:#9a5a00}
+html.light h2{filter:brightness(.6) saturate(1.3)}
+html.light .note{color:#8a5b00}
+html.light button.x{color:#fff}
+html.light nav button.on,html.light nav button.on *{color:#fff}
+#theme{width:54px;height:54px;padding:0;border-radius:16px;font-size:11px;font-weight:800}
+</style>
+<script id="boot">try{if(localStorage.getItem('tv:light'))document.documentElement.classList.add('light')}catch{}</script>
 </head>
 <body>
 <main>
@@ -406,7 +437,7 @@ canvas.aura.sky{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:-1;
 <small>Unofficial. Live data from mctiers.net</small>
 <form id="f"><input id="q" placeholder="Search a Minecraft username" autocomplete="off" autocapitalize="off"><button>Search</button></form>
 <nav id="tabs"></nav>
-<div class="bar"><small id="status"></small><span class="tools"><button id="edit" aria-label="Edit mode"><svg viewBox="0 0 100 100" aria-hidden="true"><g class="wing"><path d="M26 40L3 28l11 16L4 48l13 11-7 6 20 4zM74 40l23-12-11 16 10 4-13 11 7 6-20 4z"/></g><path class="rim" d="M50 8l33 19v42L50 92 17 69V27z"/><path class="core" d="M50 16l26 15v34L50 83 24 65V31z"/><g transform="rotate(45 50 50)"><path fill="#fff" d="M43 24h14v38l-7 14-7-14z"/><path fill="#ffb4c1" d="M43 20q7-6 14 0v8H43z"/><path fill="#3b2a10" d="M46.500 68h7L50 76z"/><path stroke="#c9cfe8" stroke-width="3" d="M50 30v30"/></g><path fill="#fff" d="M81 6l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" class="star"/></svg><small>Edit</small></button><button id="menubtn" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 6.500C7 2.500 10 2.500 12 5.500s5 3 8.500-1M3.500 13C7 9 10 9 12 12s5 3 8.500-1M3.500 19.500C7 15.500 10 15.500 12 18.500s5 3 8.500-1"/></svg></button></span></div>
+<div class="bar"><small id="status"></small><span class="tools"><button id="theme"></button><button id="edit" aria-label="Edit mode"><svg viewBox="0 0 100 100" aria-hidden="true"><g class="wing"><path d="M26 40L3 28l11 16L4 48l13 11-7 6 20 4zM74 40l23-12-11 16 10 4-13 11 7 6-20 4z"/></g><path class="rim" d="M50 8l33 19v42L50 92 17 69V27z"/><path class="core" d="M50 16l26 15v34L50 83 24 65V31z"/><g transform="rotate(45 50 50)"><path fill="#fff" d="M43 24h14v38l-7 14-7-14z"/><path fill="#ffb4c1" d="M43 20q7-6 14 0v8H43z"/><path fill="#3b2a10" d="M46.500 68h7L50 76z"/><path stroke="#c9cfe8" stroke-width="3" d="M50 30v30"/></g><path fill="#fff" d="M81 6l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" class="star"/></svg><small>Edit</small></button><button id="menubtn" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 6.500C7 2.500 10 2.500 12 5.500s5 3 8.500-1M3.500 13C7 9 10 9 12 12s5 3 8.500-1M3.500 19.500C7 15.500 10 15.500 12 18.500s5 3 8.500-1"/></svg></button></span></div>
 <div id="panel" hidden><div class="line"><button id="reload">Refresh</button><button id="save">Saves</button></div>
 <div class="line"><button data-ov="all">All tiers</button><button data-ov="cur">Current</button><button data-ov="ret">Retired</button></div>
 <div class="line"><button data-pop>Popular creators</button></div></div>
@@ -942,6 +973,10 @@ function autoKey(p,n){
   return bgMap[p.uuid]||'';
 }
 function dress(p,rank,look){
+  const d=dressRank(p,rank,look),n=Number(rank)||0;
+  return n>=1&&n<=10?{...d,cls:d.cls+' big10'}:d;
+}
+function dressRank(p,rank,look){
   const n=Number(rank)||0,lv=power(n),st=story(p);
   const fx=(layer,L,kind=st.main)=>`<canvas class="aura ${layer}" data-aura="${L},${kind},0,${layer}"></canvas>`;
   if(RELICS.has(String(p.name).toLowerCase()))return {cls:look.cls+' yt relic',attr:'class="banner ytb temple"',
@@ -957,6 +992,11 @@ function dress(p,rank,look){
   if(!lv)return out;
   return {cls:out.cls+' lit',attr:out.attr,art:out.art+fx('back',lv)+(lv>=4?fx('front',lv):'')};
 }
+// bright / dark switch, remembered between visits
+{const b=document.getElementById('theme'),root=document.documentElement,
+  show=()=>{b.textContent=root.classList.contains('light')?'Dark':'Bright'};
+  if(b&&root?.classList){b.onclick=()=>{const on=root.classList.toggle('light');try{on?localStorage.setItem('tv:light','1'):localStorage.removeItem('tv:light')}catch{}show()};
+  show();}}
 function glyph(c,kind,r){
   c.beginPath();
   if(kind==='sword'){c.moveTo(0,-r*2);c.lineTo(r*.35,r*.5);c.lineTo(r*.9,r*.6);c.lineTo(r*.2,r*.8);c.lineTo(0,r*1.5);c.lineTo(-r*.2,r*.8);c.lineTo(-r*.9,r*.6);c.lineTo(-r*.35,r*.5);}
