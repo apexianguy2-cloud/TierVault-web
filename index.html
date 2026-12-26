@@ -1539,7 +1539,9 @@ function lit(c,card,w,h,t,front,feet,unit){
   const s=sheet.getContext('2d'),b=soft.getContext('2d'),sig=!card.info.relic&&SIGNATURE[card.info.name];
   s.setTransform(1,0,0,1,0,0);s.clearRect(0,0,W,H);s.setTransform(d,0,0,d,0,0);
   card.plain=!card.banner.closest('.prof'); // auras are for the profile page only
-  if(card.plain){if(front){aura(s,card,w,h,t,front,feet,unit);c.drawImage(sheet,0,0,w,h);}return;}
+  if(card.plain){if(!front){s.strokeStyle=card.info.metal;s.lineWidth=unit*.45;s.beginPath();s.ellipse(w/2,feet,unit*8.6,unit*2.5,0,Math.PI,TAU);s.stroke();}
+    else{s.strokeStyle=card.info.metal;s.lineWidth=unit*.45;s.beginPath();s.ellipse(w/2,feet,unit*8.6,unit*2.5,0,0,Math.PI);s.stroke();}
+    c.drawImage(sheet,0,0,w,h);return;} // cards: no aura, no title, only the tier ring
   const big=()=>{s.save();s.lineCap='round';sig(s,kit(s,t),w,h,t,front,w/2,feet-17*unit,feet,unit);s.restore();};
   if(!front){
     if(sig)big();
@@ -1590,7 +1592,7 @@ function scene(card,w,h,t,d){
   const right=limb('ra',arm,-sx,22,waist);
   limb('la',other,sx,22,waist);
   limb('rl',o.rl||[0,0],-2,12,root);limb('ll',o.ll||[0,0],2,12,root);
-  if(info.crown)draw(mesh(sk.hat?'crownHat':'crownBare'),hm,true);
+  if(info.crown&&!card.plain)draw(mesh(sk.hat?'crownHat':'crownBare'),hm,true);
   return{feet,unit,x:p[0]||0,y:p[1]||0};
 }
 const cards=new Set(),live=new Set();let running=false,last=0;
