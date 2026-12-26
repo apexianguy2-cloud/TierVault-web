@@ -991,7 +991,8 @@ function autoKey(p,n){
 }
 function dress(p,rank,look){
   const d=dressRank(p,rank,look),n=Number(rank)||0;
-  return {...d,cls:d.cls+(n>=1&&n<=10?' big10 arsa':' arsa')};
+  // the large card and styled name belong to the top 100: lose the spot, lose them; win it back, same look again
+  return n>=1&&n<=100?{...d,cls:d.cls+(n<=10?' big10 arsa':' arsa')}:d;
 }
 function dressRank(p,rank,look){
   const n=Number(rank)||0,lv=power(n),st=story(p);
