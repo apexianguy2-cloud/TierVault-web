@@ -2086,42 +2086,68 @@ async function drawCard(raw){
   const p=mine(raw),id=encodeURIComponent(p.uuid),name=names[p.uuid]||p.name;
   const [back,body]=await Promise.all([profilePicture(),
     loadImage(`${CRAFTY}/3d/full/${id}`,true).then(i=>i||loadImage(`https://crafthead.net/armor/body/${id}`,true))]);
-  const list=ordered(p.rankings),W=1080,rows=Math.ceil(list.length/2),H=1150+rows*130+90;
+  // the same order as the card in the app: tiers first, then an empty slot for each missing mode
+  const slots=ordered(p.rankings).concat(Object.keys(MODES).filter(k=>k!=='overall'&&k!=='retired'&&!p.rankings?.[k]).map(k=>[k,null]));
+  const W=1220,TOP=1862,ROW=270,rows=Math.ceil(slots.length/7),STATS=TOP+rows*ROW-40,H=STATS+490;
   const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
   const g=canvas.getContext('2d');
+  const font=getComputedStyle(document.body).fontFamily||'system-ui,sans-serif';
+  const box=(x,y,w,h,r,fill)=>{g.beginPath();g.roundRect(x,y,w,h,r);if(fill){g.fillStyle=fill;g.fill();}};
+  const text=(t,x,y,size,colour,align,max)=>{g.font=`800 ${size}px ${font}`;g.fillStyle=colour;g.textAlign=align||'center';g.textBaseline='middle';g.fillText(t,x,y,max);};
+  const place=rankNow(p);
+  const [f1,f2]=place===1?['#fff2b0','#ffb300']:place===2?['#ffffff','#8fa6c8']:['#ffe36e','#e8590c'];
+  const shine=(x,w)=>{const s=g.createLinearGradient(x,0,x+w,0);s.addColorStop(0,'#fff6d0');s.addColorStop(.35,f1);s.addColorStop(1,f2);return s;};
   g.fillStyle='#0b0d14';g.fillRect(0,0,W,H);
-  if(back){const k=Math.max(W/back.width,1000/back.height);g.save();g.beginPath();g.rect(0,0,W,1000);g.clip();g.drawImage(back,(W-back.width*k)/2,(1000-back.height*k)/2,back.width*k,back.height*k);g.restore();}
-  else{const sky=g.createLinearGradient(0,0,0,1000);sky.addColorStop(0,'#2a2158');sky.addColorStop(1,'#0b0d14');g.fillStyle=sky;g.fillRect(0,0,W,1000);}
-  const fade=g.createLinearGradient(0,650,0,1000);fade.addColorStop(0,'#0b0d1400');fade.addColorStop(1,'#0b0d14');g.fillStyle=fade;g.fillRect(0,650,W,351);
-  if(body){const k=Math.min(560/body.width,760/body.height);g.drawImage(body,(W-body.width*k)/2,900-body.height*k,body.width*k,body.height*k);}
-  g.textAlign='center';g.textBaseline='middle';
-  const text=(t,x,y,size,colour,max)=>{g.font=`800 ${size}px system-ui,sans-serif`;g.fillStyle=colour;g.fillText(t,x,y,max);};
-  text(name,W/2,960,84,'#fff',W-60);
-  const rank=rankOf(p.points),place=rankNow(p);
-  text(rank[1],W/2,1040,42,rank[3]);
-  text(`${p.points} points${place?'  ·  #'+place+' overall':''}`,W/2,1100,36,'#c3c8da');
-  // tier boxes take their colours from the ones on screen
+  box(46,14,1128,H-28,44,'#151926');
+  const edge=g.createLinearGradient(0,0,0,H);edge.addColorStop(0,f1);edge.addColorStop(.25,f2);edge.addColorStop(.5,'#232940');edge.addColorStop(.75,f2);edge.addColorStop(1,f1);
+  g.strokeStyle=edge;g.lineWidth=10;g.stroke();
+  // picture
+  g.save();box(81,44,1058,1396,40);g.clip();
+  if(back){const k=Math.max(1058/back.width,1396/back.height);g.drawImage(back,610-back.width*k/2,742-back.height*k/2,back.width*k,back.height*k);}
+  else{const sky=g.createLinearGradient(0,44,0,1440);sky.addColorStop(0,'#2a2158');sky.addColorStop(1,'#0b0d14');g.fillStyle=sky;g.fillRect(81,44,1058,1396);}
+  g.save();g.translate(610,1315);g.scale(1,.16);const floor=g.createRadialGradient(0,0,20,0,0,300);floor.addColorStop(0,'#000b');floor.addColorStop(1,'#0000');g.fillStyle=floor;g.beginPath();g.arc(0,0,300,0,7);g.fill();g.restore();
+  if(body){const k=Math.min(640/body.width,820/body.height);g.shadowColor=f1;g.shadowBlur=26;g.drawImage(body,610-body.width*k/2,1325-body.height*k,body.width*k,body.height*k);g.shadowBlur=0;}
+  g.restore();
+  if(place){text(place+'.',128,128,112,'#0009','left');text(place+'.',122,120,112,shine(122,150),'left');}
+  // name, rank and region
+  g.font=`800 82px ${font}`;const nameWidth=Math.min(g.measureText(name).width,860);
+  text(name,81,1520,82,shine(81,nameWidth),'left',860);
+  const rank=rankOf(p.points);
+  const badgeArt=await loadImage('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(emblem(rank).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" ')));
+  if(badgeArt)g.drawImage(badgeArt,81,1572,70,70);
+  text(rank[1],166,1608,42,rank[3],'left');
+  const after=166+g.measureText(rank[1]).width+20;
+  text(`(${p.points})`,after,1608,42,'#8b93ad','left');
+  if(p.region){box(970,1515,169,135,28,'#232940');text(p.region,1054,1584,54,({NA:'#ff8a8a',EU:'#7ee2a0',AS:'#ffc56b'})[p.region]||'#fff');}
+  // edited tiers are always labelled, so the picture can't pass for the real ranking
+  if(p.edited){box(96,1662,650,54,27,'#7c6cf0');text('CUSTOM TIERS - NOT OFFICIAL',421,1690,32,'#fff','center',620);}
+  text('TIERS',86,1765,40,'#8b93ad','left');
+  // tier box colours come from the ones on screen
   const probe=document.createElement('div');probe.style.cssText='position:absolute;left:-999px';document.body.appendChild(probe);
-  for(let i=0;i<list.length;i++){
-    const [mode,r]=list[i],x=parts(r),left=40+(i%2)*510,top=1150+Math.floor(i/2)*130;
-    probe.innerHTML=pill(x.t,'',undefined,x.retired);
-    const look=getComputedStyle(probe.firstElementChild);
-    g.fillStyle='#161a28';g.beginPath();g.roundRect(left,top,490,114,24);g.fill();
-    const icn=ICONS[mode]&&await loadImage(ICONS[mode]);
-    if(icn)g.drawImage(icn,left+22,top+25,64,64);
-    g.textAlign='left';
-    text(MODES[mode]||mode,left+108,top+(x.peak?42:57),36,'#fff',210);
-    if(x.peak)text('Peak '+x.peak,left+108,top+84,26,'#9aa1b8');
-    g.fillStyle=look.backgroundColor==='rgba(0, 0, 0, 0)'?'#2b3042':look.backgroundColor;
-    g.beginPath();g.roundRect(left+328,top+24,140,66,33);g.fill();
-    g.textAlign='center';text(x.t,left+398,top+58,34,look.color);
+  for(let i=0;i<slots.length;i++){
+    const [mode,r]=slots[i],x=r&&parts(r),cx=154+(i%7)*152,cy=TOP+Math.floor(i/7)*ROW;
+    let fill='#1e2435',colour='#8b93ad';
+    if(x){probe.innerHTML=pill(x.t,'',undefined,x.retired);const look=getComputedStyle(probe.firstElementChild);
+      if(look.backgroundColor!=='rgba(0, 0, 0, 0)')fill=look.backgroundColor;colour=look.color;}
+    g.beginPath();g.arc(cx,cy,58,0,7);g.fillStyle='#0b0e15';g.fill();g.lineWidth=7;g.strokeStyle=x?fill:'#2b3248';if(!x)g.setLineDash([14,10]);g.stroke();g.setLineDash([]);
+    const icn=r&&ICONS[mode]&&await loadImage(ICONS[mode]);
+    if(icn)g.drawImage(icn,cx-37,cy-37,74,74);
+    box(cx-67,cy+56,134,78,39,fill);text(x?x.t:'-',cx,cy+97,42,colour);
+    text(MODES[mode]||mode,cx,cy+164,25,'#8b93ad','center',140);
+    if(x)text(x.peak?'Peak '+x.peak:points(r)+' pts',cx,cy+198,24,x.peak?'#e8c766':'#656d86','center',140);
   }
   probe.remove();
-  // edited tiers are always labelled, so the picture can't pass for the real ranking
-  if(p.edited){
-    g.fillStyle='#b3261e';g.fillRect(0,0,W,84);text('CUSTOM TIERS - NOT OFFICIAL',W/2,44,40,'#fff');
-  }
-  text('TierVault (unofficial)',W/2,H-42,28,'#6f7690');
+  // extra: a few numbers about the player
+  const all=Object.values(p.rankings||{}).map(parts),best=ordered(p.rankings)[0];
+  text('STATS',86,STATS+40,40,'#8b93ad','left');
+  [['Overall',place?'#'+place:'-'],['Points',p.points],['Tier 1s',all.filter(x=>x.t[2]==='1').length],['Retired',all.filter(x=>x.retired).length]].forEach(([label,value],i)=>{
+    const x=81+i*268;box(x,STATS+80,254,170,30,'#1e2435');
+    text(String(value),x+127,STATS+145,66,i<2?f1:'#fff','center',230);text(label,x+127,STATS+212,28,'#8b93ad');
+  });
+  if(best){box(81,STATS+270,1058,110,30,'#1e2435');const icn=ICONS[best[0]]&&await loadImage(ICONS[best[0]]);if(icn)g.drawImage(icn,110,STATS+293,64,64);
+    text(`Best mode: ${MODES[best[0]]||best[0]}  ${parts(best[1]).t}`,200,STATS+327,40,'#fff','left',600);
+    if(lastTier(p))text('New tier '+monthYear(lastTier(p)),1110,STATS+327,30,'#8b93ad','right',330);}
+  text('TierVault (unofficial)',610,H-58,30,'#6f7690');
   return canvas;
 }
 async function profileImage(button,share){
