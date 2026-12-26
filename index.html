@@ -432,6 +432,18 @@ html.light nav button.on,html.light nav button.on *{color:#fff}
 #theme{width:54px;height:54px;padding:0;border-radius:16px;font-size:11px;font-weight:800}
 </style>
 <style>.vs{width:100%;border-collapse:collapse;margin-top:8px}.vs th,.vs td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:center;font-size:13px}.vs th:first-child{text-align:left}.vs td.win{background:#35c46a26}</style>
+<style>
+/* every player card uses the same layout; each keeps its own background */
+.row.card.arsa .top{flex-wrap:wrap}
+.row.card.arsa .banner,.row.card.yt.arsa .banner.ytb,.row.card.prof.arsa .banner,.row.card.yt.prof.arsa .banner.ytb.scene{width:100%;height:480px!important;clip-path:none;border-radius:12px;padding:0;justify-content:center;position:relative;overflow:hidden}
+.row.card.arsa .banner img{width:250px;height:250px;object-fit:contain;object-position:bottom}
+.row.card.arsa:not(.relic) .banner:not(.epic) img{align-self:flex-end;margin-bottom:6%}
+.row.card.arsa .banner .rank{position:absolute;left:12px;top:6px;z-index:4;font-size:44px;font-weight:900;font-style:italic;padding-right:8px}
+.row.card.arsa:not(.elite){--f1:#ffe36e;--f2:#e8590c;border:3px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(180deg,var(--f1),var(--f2) 30%,var(--line) 50%,var(--f2) 70%,var(--f1)) border-box}
+.row.card.arsa:not(.elite) .info .nm,.row.card.arsa:not(.elite) .banner .rank{background:linear-gradient(100deg,#fff6d0,var(--f1) 35%,var(--f2));-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.row.card.arsa:not(.prof){content-visibility:auto;contain-intrinsic-size:auto 800px}
+html.light .row.card.arsa:not(.elite) .info .nm{background:none;color:var(--text)}
+</style>
 <script id="boot">try{if(localStorage.getItem('tv:light'))document.documentElement.classList.add('light')}catch{}</script>
 </head>
 <body>
@@ -977,7 +989,7 @@ function autoKey(p,n){
 }
 function dress(p,rank,look){
   const d=dressRank(p,rank,look),n=Number(rank)||0;
-  return n>=1&&n<=10?{...d,cls:d.cls+' big10'}:d;
+  return {...d,cls:d.cls+(n>=1&&n<=10?' big10 arsa':' arsa')};
 }
 function dressRank(p,rank,look){
   const n=Number(rank)||0,lv=power(n),st=story(p);
