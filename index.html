@@ -542,6 +542,8 @@ const pills=rankings=>ordered(rankings).map(([k,r])=>badge(r,icon(k))).join('');
 
 const CRAFTY='https://render.crafty.gg';
 const skin=p=>`<img loading="lazy" decoding="async" alt="" src="${CRAFTY}/3d/bust/${encodeURIComponent(p.uuid||p.name)}">`;
+// ranked 1-100: the whole body; everyone else: head and torso
+const figure=(p,place)=>place>=1&&place<=100?skin(p).replace('/3d/bust/','/3d/full/'):skin(p);
 function row(p,sub,rank){
   if(!known[p.uuid]||p.rankings)known[p.uuid]=p;
   return `<div class="row ${rank&&rank<4?'r'+rank:''}" data-id="${esc(p.uuid)}">${rank?`<span class="rank">${rank}</span>`:''}<span class="av">${skin(p)}</span><div class="info"><b><span class="nm">${esc(names[p.uuid]||p.name)}</span>${edits[p.uuid]?'<span class="ed">EDITED</span>':''}</b>${sub}</div><span class="reg ${esc(p.region)}">${esc(p.region||'?')}</span></div>`;
@@ -1088,7 +1090,7 @@ function card(p,rankings,rank,fill){
   if(!known[p.uuid]||p.rankings)known[p.uuid]=p;
   const empty=fill?Object.keys(MODES).filter(k=>k!=='overall'&&k!=='retired'&&!rankings?.[k]).length:0;
   const look=dress(p,rank||rankNow(p),board(rank));
-  return `<div class="row card ${look.cls} ${rank&&rank<4?'r'+rank:''}" data-id="${esc(p.uuid)}"><div class="top"><div ${look.attr}>${look.art}<span class="rank${rank>99?' d'+Math.min(String(rank).length,6):''}">${rank?rank+'.':''}</span>${/ epic /.test(look.attr)?'':skin(p)}</div><div class="info"><b><span class="nm">${esc(names[p.uuid]||p.name)}</span></b><small class="title">${title(p.points)} (${esc(p.points)})</small>${edits[p.uuid]?'<span class="ed">EDITED</span>':''}</div><span class="reg ${esc(p.region)}">${esc(p.region||'?')}</span></div><div class="lbl">TIERS</div><div class="slots">${ordered(rankings).map(slot).join('')}${blank.repeat(empty)}</div></div>`;
+  return `<div class="row card ${look.cls} ${rank&&rank<4?'r'+rank:''}" data-id="${esc(p.uuid)}"><div class="top"><div ${look.attr}>${look.art}<span class="rank${rank>99?' d'+Math.min(String(rank).length,6):''}">${rank?rank+'.':''}</span>${/ epic /.test(look.attr)?'':figure(p,Number(rank||rankNow(p)))}</div><div class="info"><b><span class="nm">${esc(names[p.uuid]||p.name)}</span></b><small class="title">${title(p.points)} (${esc(p.points)})</small>${edits[p.uuid]?'<span class="ed">EDITED</span>':''}</div><span class="reg ${esc(p.region)}">${esc(p.region||'?')}</span></div><div class="lbl">TIERS</div><div class="slots">${ordered(rankings).map(slot).join('')}${blank.repeat(empty)}</div></div>`;
 }
 function tabs(){
   $('tabs').innerHTML=Object.entries(MODES).map(([k,n])=>`<button data-k="${k}" class="${k===current?'on':''}">${icon(k,38)}${n}</button>`).join('');
@@ -1803,7 +1805,7 @@ function showProfile(raw){
   const who=bgKey(p,place),own=autoKey(p,place),move=activeLook(p.uuid)?.anim||(ACTS[own]?own:'');
   if(EPIC[who]){$('out').innerHTML=epicProfile(p,who,`<div class="row card prof yt"><div class="banner ytb epic w-${who}">${epicArt(p,who)}</div></div>`);dropViewer();mount3d(p,move);watch();return;}
   const scene=who?sceneArt(who,power(place)):'',W=scene&&world(who,scene);
-  $('out').innerHTML=(W?W.bg:'')+'<button class="x" data-x aria-label="Close profile">&times;</button>'+(W&&W.title?`<div class="epithet">${esc(W.title)}</div>`:'')+(look_=>look_.art?`<div class="row card prof ${look_.cls}"><div ${look_.attr}>${look_.art}${skin(p)}</div></div>`:'')(dress(p,place,{cls:'',attr:'class="banner ytb"',art:''}))+'<div id="skinslot"></div>'+row(p,`<small class="title">${title(p.points)}</small><br><small>${rank}${esc(p.points)} points</small>`)+'<div class="line"><button data-img="copy" style="flex:1">Copy as image</button><button data-img="share" style="flex:1">Share image</button></div><div class="line"><button id="fav" style="flex:1">'+(isFav(p.uuid)?'Remove favourite':'Add favourite')+'</button><button id="vs" style="flex:1">Compare</button></div><button id="lookbtn" style="width:100%">Change look</button><button id="cfg" style="width:100%">Configure tiers</button>'+(list||'<p>No tiers yet.</p>');
+  $('out').innerHTML=(W?W.bg:'')+'<button class="x" data-x aria-label="Close profile">&times;</button>'+(W&&W.title?`<div class="epithet">${esc(W.title)}</div>`:'')+(look_=>look_.art?`<div class="row card prof ${look_.cls}"><div ${look_.attr}>${look_.art}${figure(p,Number(rankNow(p)))}</div></div>`:'')(dress(p,place,{cls:'',attr:'class="banner ytb"',art:''}))+'<div id="skinslot"></div>'+row(p,`<small class="title">${title(p.points)}</small><br><small>${rank}${esc(p.points)} points</small>`)+'<div class="line"><button data-img="copy" style="flex:1">Copy as image</button><button data-img="share" style="flex:1">Share image</button></div><div class="line"><button id="fav" style="flex:1">'+(isFav(p.uuid)?'Remove favourite':'Add favourite')+'</button><button id="vs" style="flex:1">Compare</button></div><button id="lookbtn" style="width:100%">Change look</button><button id="cfg" style="width:100%">Configure tiers</button>'+(list||'<p>No tiers yet.</p>');
   if(move&&(!activeLook(p.uuid)||document.querySelector?.('.card.prof .banner'))){dropViewer();document.querySelector?.('#skinslot')?.remove();mount3d(p,move);}else mountSkin(raw);
   watch();
 }
