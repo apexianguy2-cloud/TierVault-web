@@ -2195,7 +2195,7 @@ $('out').onpointerdown=e=>{
   const el=e.target.closest?.('[data-peek]');
   if(!el)return;
   heldAt=0;
-  holdTimer=setTimeout(()=>{const l=el.querySelector('.pl');held={el,text:l.textContent};l.textContent=el.dataset.peek;el.classList.add('peek');},500);
+  holdTimer=setTimeout(()=>{const l=el.querySelector('.pl');held={el,text:l.textContent};l.textContent=el.dataset.peek;el.classList.add('peek');},160);
 };
 $('out').onpointerup=$('out').onpointercancel=$('out').onpointerleave=letGo;
 $('out').oncontextmenu=e=>{if(e.target.closest?.('[data-peek]'))e.preventDefault();};
