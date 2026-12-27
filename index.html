@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/skinview3d@3.4.1/; style-src 'unsafe-inline'; img-src file: data: blob: https://render.crafty.gg https://crafthead.net; connect-src https://mctiers.net https://elotiers.com https://api.mcpvp.jp https://playerdb.co https://crafthead.net https://render.crafty.gg; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/skinview3d@3.4.1/; style-src 'unsafe-inline'; img-src file: data: blob: https://render.crafty.gg https://crafthead.net; connect-src https://mctiers.net https://playerdb.co https://crafthead.net https://render.crafty.gg; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TierVault (unofficial)</title>
@@ -1304,105 +1304,37 @@ function put(html){
     el.drawn=src;return el;
   }));
 }
-// "Best right now": hand-researched tournament results (checked 27 Dec 2026). Not points.
+// "Best right now": 100 hand-researched players (checked 27 Dec 2026).
 let bestNow=false,bestJob=false,bestDone=false;
 const bestFound=new Map();
-const BEST=[
- ['coldified','Won PvP Champs 2 (Oct). Won the PvPHQ HT1 Diamond SMP tournament 4-0 (Dec).'],
- ['ImMixed','2nd in the HT1 tournament (Dec). 3rd at PvP Champs 2.'],
- ['Swight','2nd at PvP Champs 2. Joint 5th in the HT1 tournament. Top of the PvPHQ points board.'],
- ['BlvckWlf','3rd in the HT1 tournament. Top 5 on PvPHQ points.'],
- ['C0RZZ','4th in the HT1 tournament. Reached the last day of PvP Champs 2.'],
- ['Freekee_Fang','4th at PvP Champs 2. Joint 9th in the HT1 tournament.'],
- ['janekv','Top 5 on PvPHQ points. Joint 7th in the HT1 tournament.'],
- ['ninorc15','Top 5 on PvPHQ points. Joint 9th in the HT1 tournament.'],
- ['mikagoated','Played the last day of PvP Champs 2, out to Freekee_Fang.'],
- ['baffia','Joint 5th in the HT1 tournament.']];
+const BEST=[["Tournament players", [["coldified", "Won both PvP Champs (Jul, Oct) and the HT1 Diamond SMP tournament (Dec)"], ["ImMixed", "2nd PvP Champs 1, 3rd PvP Champs 2, 2nd HT1 tournament"], ["Swight", "2nd PvP Champs 2, 3rd PvP Champs 1"], ["Freekee_Fang", "4th at PvP Champs 2, finals day at PvP Champs 1"], ["BlvckWlf", "3rd in the HT1 tournament, played PvP Champs 2"], ["mikagoated", "Finals day at both PvP Champs"], ["C0RZZ", "4th in the HT1 tournament, finals day at PvP Champs 2"], ["ninorc15", "Played both PvP Champs and the HT1 tournament"], ["BLMcheat", "Finals day at PvP Champs 1, holds HT1 UHC"], ["Ricardoxx_", "Finals day at PvP Champs 1"], ["baffia", "Joint 5th in the HT1 tournament"], ["janekv", "Joint 7th in the HT1 tournament"], ["yMiau", "Joint 7th in the HT1 tournament"], ["sweatgod", "Played PvP Champs"], ["JACKS5ON", "Played PvP Champs 1"], ["Alepordio", "Played PvP Champs 2"], ["DarkKnightAragon", "Played PvP Champs 1"], ["SpawnPlayer", "Played PvP Champs 1"]]], ["Tier 1 right now", [["K1RBE", "Holds HT1 Vanilla"], ["sashia2m", "Holds HT1 NethOP"], ["GalleryWalk", "Holds LT1 Vanilla"], ["GodlyGobber", "Holds LT1 Vanilla"], ["pwipe", "Holds LT1 Pot"], ["thekidpika", "Holds LT1 Sword"], ["Moroccan_Mjinina", "Holds LT1 Sword"], ["ItsN1ko", "Holds LT1 SMP"], ["cxctxs", "Holds LT1 SMP"]]], ["High Tier 2 right now", [["Zenmoud", "Holds HT2 Vanilla"], ["Dwggo", "Holds HT2 Vanilla"], ["Replaqing", "Holds HT2 Vanilla"], ["Wraxps", "Holds HT2 Vanilla"], ["Cowarted", "Holds HT2 Vanilla"], ["qPower", "Holds HT2 Vanilla"], ["IRONZOMBIE71536", "Holds HT2 Vanilla"], ["Kesie", "Holds HT2 Vanilla"], ["pomojz", "Holds HT2 Vanilla"], ["plankq", "Holds HT2 Vanilla"], ["Testmaster11", "Holds HT2 Vanilla"], ["Nvman", "Holds HT2 Vanilla"], ["cloudmlol", "Holds HT2 Vanilla"], ["Verniq", "Holds HT2 Sword"], ["Monkpz", "Holds HT2 Sword"], ["cloverlet", "Holds HT2 Axe"], ["7544", "Holds HT2 Mace"], ["sntp", "Holds HT2 Mace"], ["Turbinial", "Holds HT2 Mace"], ["Vinzly", "Holds HT2 Mace"], ["Havoidz", "Holds HT2 Mace"], ["badspelhr", "Holds HT2 Pot"], ["NearlyCombo", "Holds HT2 NethOP"], ["idns", "Holds HT2 UHC"], ["mzrio", "Holds HT2 UHC"], ["STORMPLAY", "Holds HT2 UHC"], ["IvanF5", "Holds HT2 UHC"], ["aidenfyy", "Holds HT2 SMP"], ["Xenox25", "Holds HT2 SMP"], ["yTako", "Holds HT2 SMP"]]], ["Low Tier 2 right now", [["DogTM", "Holds LT2 Mace and SMP"], ["Vanha", "Holds LT2 Sword"], ["fwiish", "Holds LT2 Sword"], ["xX_MLGSNUGGLY_Xx", "Holds LT2 Sword"], ["Henchm00n", "Holds LT2 Sword"], ["AvoidMyHitz", "Holds LT2 Sword"], ["draqO_o", "Holds LT2 UHC"], ["PhamQuocDat", "Holds LT2 UHC"], ["Siegreiches", "Holds LT2 UHC"], ["QuiltedSun", "Holds LT2 UHC"], ["sthefano", "Holds LT2 UHC"], ["Deuey", "Holds LT2 UHC"], ["XTki4ler", "Holds LT2 UHC"], ["knqckback", "Holds LT2 UHC"], ["assopissated", "Holds LT2 Mace"], ["vlcks", "Holds LT2 Mace"], ["MazeyStorm", "Holds LT2 Mace"], ["kyinnn", "Holds LT2 Mace"], ["Sondrix1", "Holds LT2 Mace"], ["CrazyCrafter123", "Holds LT2 Mace"], ["GabFS", "Holds LT2 Mace"], ["Koekiii", "Holds LT2 SMP"], ["cxkN_", "Holds LT2 SMP"], ["Kylaz", "Holds LT2 SMP"], ["comfortablelies", "Holds LT2 SMP"], ["oSilasghg", "Holds LT2 SMP"], ["MyDogIsConfused", "Holds LT2 SMP"], ["ItzRelyks", "Holds LT2 SMP"], ["L2AcesCuddleBun", "Holds LT2 SMP"], ["Vlomist1s", "Holds LT2 Axe"], ["PaperPaperPaper", "Holds LT2 Axe"], ["Minymo", "Holds LT2 Axe"], ["JsPutter", "Holds LT2 Axe"], ["HoundReaver", "Holds LT2 NethOP"], ["Vic1ous_", "Holds LT2 NethOP"], ["fraudt2", "Holds LT2 Pot"], ["GUNS4DAYZ", "Holds LT2 Pot"], ["Demonmcc", "Holds LT2 Vanilla"], ["Dertyy", "Holds LT2 Vanilla"], ["ttxchiyo", "Holds LT2 Vanilla"], ["sspixy", "Holds LT2 Vanilla"], ["mystoganm", "Holds LT2 Vanilla"], ["Turrnn", "Holds LT2 Vanilla"]]]];
 async function bestLoad(){
   if(bestJob||bestDone)return;
   bestJob=true;
-  for(const [name] of BEST){
-    try{const p=await fetchPlayer({name});bestFound.set(name,p);}catch(e){}
-    if(bestNow&&view?.k==='overall')draw();
+  const redraw=()=>{if(bestNow&&view?.k==='overall')draw();};
+  const want=new Map(BEST.flatMap(s=>s[1]).map(([n])=>[n.toLowerCase(),n]));
+  // the game mode lists give most ids in nine requests
+  const lists=await Promise.allSettled(Object.keys(MODES).filter(m=>m!=='overall'&&m!=='retired').map(m=>modeList(m)));
+  for(const l of lists)for(const tier of Object.values(l.value||{}))for(const p of tier){const n=want.get(String(p.name).toLowerCase());if(n)bestFound.set(n,{uuid:p.uuid,name:p.name});}
+  redraw();
+  let got=0;
+  for(const [,n] of want){
+    if(bestFound.has(n))continue;
+    try{bestFound.set(n,await fetchPlayer({name:n}));if(++got%5===0)redraw();}catch(e){if(e.status===429)break;}
   }
-  bestJob=false;bestDone=bestFound.size>0;
+  bestJob=false;bestDone=bestFound.size>=want.size-5;
+  redraw();
 }
 function bestView(){
-  if(bestSrc!=='results')return srcChips()+siteView();
-  bestLoad().catch(()=>{});
-  return srcChips()+'<p class="bestnote"><b>Best right now</b><br>Ranked by recent tournament results, not points. Researched 27 Dec 2026. This list does not update by itself.</p>'
-    +BEST.map(([name,why],i)=>{
-      const p=bestFound.get(name);
+  bestLoad().catch(()=>{bestJob=false;});
+  let no=0;
+  return '<p class="bestnote"><b>Best right now</b><br>100 players, researched 27 Dec 2026. Order inside each group is not a strict ranking. Does not update by itself.</p>'
+    +BEST.map(([title,list])=>`<p class="bestnote"><b>${title}</b></p>`+list.map(([name,why])=>{
+      const p=bestFound.get(name);no++;
       if(p&&(!known[p.uuid]||p.rankings))known[p.uuid]=p;
-      return `<div class="row bestrow"${p?` data-id="${esc(p.uuid)}"`:''}><b class="bestno">${i+1}</b><span class="face">${p?skin(p):esc(name[0].toUpperCase())}</span><div class="bestmid"><span class="nm">${esc(name)}</span><div class="bestwhy">${esc(why)}</div></div></div>`;
-    }).join('');
+      return `<div class="row bestrow"${p?` data-id="${esc(p.uuid)}"`:''}><b class="bestno">${no}</b><span class="face">${p?skin(known[p.uuid]):esc(name[0].toUpperCase())}</span><div class="bestmid"><span class="nm">${esc(name)}</span><div class="bestwhy">${esc(why)}</div></div></div>`;
+    }).join('')).join('');
 }
-// Top 100 per tier site, 100 more at a time up to 5000
-const SITE_MAX=5000;
-const SITES={mctiers:['MCTiers','active pts','Only tiers still held on mctiers.net. Retired tiers count for nothing.'],pvptiers:['PvPTiers','rating','By way of EloTiers, updated in the last 30 days. It cannot show which tiers are retired, and many players tie.'],pvphq:['PvPHQ','rating','PvPHQ data by way of EloTiers. Match rating, only players with 30+ matches and a match record updated in the last 30 days. Differs from PvPHQ\'s points board.'],subtiers:['SubTiers','rating','By way of EloTiers, updated in the last 30 days. It cannot show which tiers are retired.'],jptiers:['JPTiers','active pts','Japan only. Only tiers still held on mcpvp.jp.']};
-let bestSrc='results';
-const site={};
-const siteState=k=>site[k]||(site[k]={list:[],seen:new Set(),next:0,busy:false,end:false,err:''});
-const srcChips=()=>'<div class="srcchips">'+[['results','Results'],...Object.entries(SITES).map(([k,v])=>[k,v[0]])].map(([k,t])=>`<button type="button" data-src="${k}"${k===bestSrc?' class="on"':''}>${t}</button>`).join('')+'</div>';
-const liveSite=k=>k==='mctiers'||k==='jptiers';
-const heldPoints=p=>Object.values(p.rankings||{}).map(parts).filter(x=>!x.retired).reduce((n,x)=>n+(BASE[x.t]||0),0);
-const RECENT=30*86400000;
-async function sitePage(k,S){
-  const url=k==='mctiers'?`https://mctiers.net/api/v2/mode/overall?from=${S.next}&count=50`
-    :k==='jptiers'?`https://api.mcpvp.jp/api/v2/mode/overall?from=${S.next}&count=50`
-    :`https://elotiers.com/api/top?type=${k}&mode=overall&limit=100&page=${S.next+1}`;
-  const r=await fetch(url);
-  if(!r.ok)throw new Error(r.status===429?'Too many requests. Wait a minute and try again.':'The site answered '+r.status+'.');
-  const j=await r.json(),rows=Array.isArray(j)?j:j.top||[];
-  S.next+=Array.isArray(j)?rows.length:1;
-  let fresh=0;
-  for(const x of rows){
-    const id=x.uuid||x.player_uuid,name=x.name||x.player_name;
-    if(!id||!name||S.seen.has(id))continue;
-    S.seen.add(id);fresh++;
-    let value;
-    if(liveSite(k)){S.floor=x.points||0;value=heldPoints(x);if(!value)continue;}
-    else{
-      if(x.updated_at&&Date.now()-Date.parse(x.updated_at)>RECENT)continue;
-      if(k==='pvphq'&&(x.wins||0)+(x.losses||0)<30)continue;
-      value=Math.round(x.elo||0);
-    }
-    S.list.push({uuid:id,name,value});
-  }
-  if(!fresh)S.end=true;
-  if(liveSite(k))S.list.sort((a,b)=>b.value-a.value);
-}
-// for the tier sites the order is only final once nobody further down the all-time board could still pass
-const enough=(k,S,want)=>S.list.length>=want&&(!liveSite(k)||S.list[want-1].value>=S.floor);
-async function siteLoad(k){
-  const S=siteState(k);
-  if(S.busy)return;
-  S.busy=true;S.err='';
-  const want=Math.min((S.shown||0)+100,SITE_MAX);
-  try{for(let n=0;n<60&&!S.end&&!enough(k,S,want);n++)await sitePage(k,S);
-    S.partial=!S.end&&!enough(k,S,want);}
-  catch(e){S.err=/site answered|Too many/.test(e.message)?e.message:'Could not reach '+SITES[k][0]+' from this app.';}
-  S.shown=Math.min(want,S.list.length);S.busy=false;
-  if(bestNow&&bestSrc===k&&view?.k==='overall')draw();
-}
-function siteView(){
-  const k=bestSrc,S=siteState(k),[title,unit,note]=SITES[k];
-  if(!S.list.length&&!S.busy&&!S.err&&!S.end)setTimeout(()=>siteLoad(k),0);
-  const rows=S.list.slice(0,S.shown||0).map((e,i)=>{
-    if(!known[e.uuid])known[e.uuid]={uuid:e.uuid,name:e.name};
-    return `<div class="row bestrow" data-id="${esc(e.uuid)}"><b class="bestno">${i+1}</b><span class="face">${skin(known[e.uuid])}</span><div class="bestmid"><span class="nm">${esc(e.name)}</span></div><b class="bestpts">${e.value}<small>${unit}</small></b></div>`;}).join('');
-  const more=(!S.end||S.list.length>(S.shown||0))&&(S.shown||0)<SITE_MAX&&S.list.length;
-  return `<p class="bestnote"><b>${title} top ${S.shown||100}</b><br>${note}${S.partial?' Order may still shift as more load.':''}</p>`+rows
-    +(S.err?`<p class="bestnote">${esc(S.err)}</p>`:'')
-    +(!S.list.length&&!S.err&&!S.end?'<div class="skel"></div>'.repeat(4):'')
-    +(more||S.err?`<button type="button" id="sitemore">${S.err?'Try again':'Show 100 more'}</button>`:'');
-}
-document.addEventListener?.('click',e=>{
-  const c=e.target.closest?.('[data-src]');
-  if(c){bestSrc=c.dataset.src;draw();return;}
-  const m=e.target.closest?.('#sitemore');
-  if(m){m.disabled=true;m.textContent='Loading...';siteLoad(bestSrc);}
-});
 function draw(){
   const {k,data}=view,was=$('out').querySelector?.('.cols')?.scrollLeft;
   let html='';
