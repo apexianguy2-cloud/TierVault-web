@@ -2001,7 +2001,7 @@ async function demote(m,keep){
   for(const [id,e] of Object.entries(edits))if(e.m[m]?.t==='HT1')holders.set(id,e.p);
   holders.delete(keep);
   const moves=[];
-  const reals=await Promise.all([...holders.values()].map(p=>edits[p.uuid]?.p||fetchPlayer({uuid:p.uuid,name:p.name})));
+  const reals=await Promise.all([...holders.values()].map(p=>instant({uuid:p.uuid})||fetchPlayer({uuid:p.uuid,name:p.name})));
   for(const real of reals){
     const r=mine(real).rankings?.[m];
     // the mode list says HT1, even if the profile call has nothing for it
@@ -2029,7 +2029,18 @@ function release(m,holder){
 }
 let busy=false,picker='';
 const lists=new Map();
-const modeList=m=>{const c=lists.get(m);if(c&&Date.now()-c.at<FRESH)return c.data;const data=get(`/mode/${m}?from=0&count=50`);lists.set(m,{data,at:Date.now()});data.catch(()=>lists.delete(m));return data;};
+let readyAt=0;
+async function readyHT1(){
+  if(Date.now()-readyAt<240000)return;
+  readyAt=Date.now();
+  const got=await Promise.allSettled(Object.keys(MODES).filter(m=>m!=='overall'&&m!=='retired').map(m=>modeList(m)));
+  const want=new Map();
+  for(const l of got)for(const p of l.value?.['1']||[])if(p.pos===0&&!instant({uuid:p.uuid}))want.set(p.uuid,p);
+  const queue=[...want.values()];
+  const worker=async()=>{while(queue.length){const p=queue.shift();try{await fetchPlayer({uuid:p.uuid,name:p.name});}catch(e){if(e.status===429)queue.length=0;}}};
+  worker();worker();
+}
+const modeList=m=>{const c=lists.get(m);if(c&&Date.now()-c.at<300000)return c.data;const data=get(`/mode/${m}?from=0&count=50`);lists.set(m,{data,at:Date.now()});data.catch(()=>lists.delete(m));return data;};
 function menu(raw,msg){
   menuFor=raw.uuid;
   const d=$('dlg'),top=d.scrollTop||0,p=mine(raw),list=Object.keys(TIERS()).sort((a,b)=>value(b)-value(a));
@@ -2104,6 +2115,7 @@ function menu(raw,msg){
 }
 let menuFor='',menuReq=0;
 async function configure(who){
+  readyHT1().catch(()=>{});
   const id=++menuReq,now=instant(who),d=$('dlg');
   d.scrollTop=0;picker='';
   if(now)menu(now);
@@ -2412,7 +2424,7 @@ $('out').onclick=e=>{
   const who={uuid:r.dataset.id,name:known[r.dataset.id]?.name};
   if(editing)configure(who);else{search(who);scrollTo(0,0);}
 };
-$('edit').onclick=()=>{editing=!editing;$('edit').className=editing?'on':'';$('status').textContent=editing?'Edit mode on: tap a player':'';};
+$('edit').onclick=()=>{editing=!editing;if(editing)readyHT1().catch(()=>{});$('edit').className=editing?'on':'';$('status').textContent=editing?'Edit mode on: tap a player':'';};
 function paint(){$('panel').querySelectorAll?.('[data-ov],[data-pop]').forEach(b=>b.className=(b.dataset.pop!==undefined?pop:b.dataset.ov===ov)?'on':'');}
 const openPanel=on=>{$('panel').hidden=!on;$('menubtn').className=on?'on':'';paint();};
 $('menubtn').onclick=()=>openPanel($('panel').hidden||$('panel').hidden===undefined);
