@@ -508,6 +508,7 @@ body:not(:has(#out [data-x])){
 .bestrow .face{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .bestrow .face img{max-width:44px;max-height:44px}
 .bestmid{flex:1;min-width:0}
+.bestwhy{font-size:12px;line-height:1.4;opacity:.8;margin-top:3px}
 .besttiers{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:4px}
 .besttiers span{display:inline-flex;align-items:center;gap:3px}
 .besttiers svg,.besttiers img{width:16px;height:16px}
@@ -1301,42 +1302,36 @@ function put(html){
     el.drawn=src;return el;
   }));
 }
-// "Best right now": only tiers a player still holds count. Retired tiers, past points and peaks are ignored.
-let bestNow=false,bestJob=false,bestAt=0;
-const bestSeen=new Map();
-const activeTiers=p=>Object.entries(p.rankings||{}).map(([k,r])=>[k,parts(r)]).filter(([,x])=>!x.retired&&BASE[x.t]).sort((a,b)=>BASE[b[1].t]-BASE[a[1].t]);
-const activePoints=p=>activeTiers(p).reduce((n,[,x])=>n+BASE[x.t],0);
+// "Best right now": hand-researched tournament results (checked 27 Dec 2026). Not points.
+let bestNow=false,bestJob=false,bestDone=false;
+const bestFound=new Map();
+const BEST=[
+ ['coldified','Won PvP Champs 2 (Oct). Won the PvPHQ HT1 Diamond SMP tournament 4-0 (Dec).'],
+ ['ImMixed','2nd in the HT1 tournament (Dec). 3rd at PvP Champs 2.'],
+ ['Swight','2nd at PvP Champs 2. Joint 5th in the HT1 tournament. Top of the PvPHQ points board.'],
+ ['BlvckWlf','3rd in the HT1 tournament. Top 5 on PvPHQ points.'],
+ ['C0RZZ','4th in the HT1 tournament. Reached the last day of PvP Champs 2.'],
+ ['Freekee_Fang','4th at PvP Champs 2. Joint 9th in the HT1 tournament.'],
+ ['janekv','Top 5 on PvPHQ points. Joint 7th in the HT1 tournament.'],
+ ['ninorc15','Top 5 on PvPHQ points. Joint 9th in the HT1 tournament.'],
+ ['mikagoated','Played the last day of PvP Champs 2, out to Freekee_Fang.'],
+ ['baffia','Joint 5th in the HT1 tournament.']];
 async function bestLoad(){
-  if(bestJob||Date.now()-bestAt<300000)return;
+  if(bestJob||bestDone)return;
   bestJob=true;
-  const redrawBest=()=>{if(bestNow&&view?.k==='overall')draw();};
-  try{
-    // everyone high on the overall ranking (their profiles come with it)
-    const pageList=await Promise.allSettled(Array.from({length:10},(_,i)=>page(`/mode/overall?from=${i*50}&count=50`)));
-    for(const r of pageList)for(const p of r.value||[])bestSeen.set(p.uuid,p);
-    redrawBest();
-    // plus anyone holding Tier 1 or 2 in a game mode who is further down
-    const modes=await Promise.allSettled(Object.keys(MODES).filter(m=>m!=='overall'&&m!=='retired').map(m=>modeList(m)));
-    const queue=[],asked=new Set();
-    for(const l of modes)for(const t of ['1','2'])for(const p of l.value?.[t]||[])if(!bestSeen.has(p.uuid)&&!asked.has(p.uuid)){asked.add(p.uuid);queue.push(p);}
-    const worker=async()=>{while(queue.length){const p=queue.shift();
-      try{const full=instant({uuid:p.uuid})||await fetchPlayer({uuid:p.uuid,name:p.name});bestSeen.set(full.uuid,full);}catch(e){if(e.status===429)queue.length=0;}}};
-    await Promise.all([worker(),worker()]);
-    if(bestSeen.size)bestAt=Date.now();
-  }finally{bestJob=false;}
-  redrawBest();
+  for(const [name] of BEST){
+    try{const p=await fetchPlayer({name});bestFound.set(name,p);}catch(e){}
+    if(bestNow&&view?.k==='overall')draw();
+  }
+  bestJob=false;bestDone=bestFound.size>0;
 }
 function bestView(){
   bestLoad().catch(()=>{});
-  const all=new Map(bestSeen);
-  for(const [id,e] of Object.entries(edits))all.set(id,e.p);
-  const list=[...all.values()].map(mine).map(p=>({p,n:activePoints(p),t:activeTiers(p)})).filter(x=>x.n>0)
-    .sort((a,b)=>b.n-a.n||b.t.filter(y=>y[1].t==='HT1').length-a.t.filter(y=>y[1].t==='HT1').length||String(a.p.name).localeCompare(String(b.p.name))).slice(0,100);
-  if(!list.length)return '<div class="skel"></div>'.repeat(4);
-  return `<p class="bestnote"><b>Best right now</b><br>Ranked only by tiers each player still holds on mctiers.net. Retired tiers count for nothing.${bestJob?' Still loading more players...':''}</p>`
-    +list.map(({p,n,t},i)=>{
-      if(!known[p.uuid]||p.rankings)known[p.uuid]=p;
-      return `<div class="row bestrow" data-id="${esc(p.uuid)}"><b class="bestno">${i+1}</b><span class="face">${skin(p)}</span><div class="bestmid"><span class="nm">${esc(names[p.uuid]||p.name)}</span><div class="besttiers">${t.map(([k,x])=>`<span>${icon(k,18)}<i class="t${x.t[2]}">${esc(x.t)}</i></span>`).join('')}</div></div><b class="bestpts">${n}<small>pts</small></b></div>`;
+  return '<p class="bestnote"><b>Best right now</b><br>Ranked by recent tournament results, not points. Researched 27 Dec 2026. This list does not update by itself.</p>'
+    +BEST.map(([name,why],i)=>{
+      const p=bestFound.get(name);
+      if(p&&(!known[p.uuid]||p.rankings))known[p.uuid]=p;
+      return `<div class="row bestrow"${p?` data-id="${esc(p.uuid)}"`:''}><b class="bestno">${i+1}</b><span class="face">${p?skin(p):esc(name[0].toUpperCase())}</span><div class="bestmid"><span class="nm">${esc(name)}</span><div class="bestwhy">${esc(why)}</div></div></div>`;
     }).join('');
 }
 function draw(){
