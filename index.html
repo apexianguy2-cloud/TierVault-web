@@ -517,7 +517,11 @@ body:not(:has(#out [data-x])){
 .bestrow .bestpts small{display:block;font-size:10px;opacity:.7}
 </style>
 <style>.row.bestrow{content-visibility:auto;contain-intrinsic-size:auto 76px}#sitemore{width:100%;padding:14px;margin:8px 0;font:inherit;font-weight:700;border-radius:14px;border:1px solid #3a3f5c;background:#1b1f33;color:#fff}</style>
-<style>.srcchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px}.srcchips button{flex:none;padding:9px 13px;border-radius:999px;border:1px solid #3a3f5c;background:#1b1f33;color:#fff;font:inherit;font-size:13px;font-weight:700}.srcchips button.on{background:#6a55e8;border-color:#8f7cff}</style>
+<style>.srcchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px}.srcchips button{flex:none;padding:9px 13px;border-radius:999px;border:1px solid #3a3f5c;background:#1b1f33;color:#fff;font:inherit;font-size:13px;font-weight:700}.srcchips button.on{background:#6a55e8;border-color:#8f7cff}.row.bestrow.besttop{position:relative;overflow:hidden;isolation:isolate;min-height:112px;contain-intrinsic-size:auto 130px}
+.bestrow .bestart{position:absolute!important;inset:0!important;width:auto!important;height:auto!important;margin:0!important;z-index:-1;opacity:.6}
+.besttop .bestno,.besttop .nm,.besttop .bestwhy{text-shadow:0 1px 3px #000,0 0 8px #000}
+.besttop .bestwhy{color:#fff}
+</style>
 </head>
 <body>
 <main>
@@ -1332,7 +1336,8 @@ function bestView(){
     +BEST.map(([title,list])=>(title?`<p class="bestnote"><b>${title}</b></p>`:'')+list.map(([name,why])=>{
       const p=bestFound.get(name);no++;
       if(p&&(!known[p.uuid]||p.rankings))known[p.uuid]=p;
-      return `<div class="row bestrow"${p?` data-id="${esc(p.uuid)}"`:''}><b class="bestno">${no}</b><span class="face">${p?skin(known[p.uuid]):skin({name})}</span><div class="bestmid"><span class="nm">${esc((p&&(names[p.uuid]||p.name))||name)}</span><div class="bt pills"></div><div class="bestwhy">${esc(why)}</div></div></div>`;
+      const who={name:p?.name||name,uuid:p?.uuid},key=no<=100&&(p||NAMED[name.toLowerCase()])?autoKey(who,no):'',art=key?sceneArt(key,power(no)):'';
+      return `<div class="row bestrow${art?' besttop':''}"${p?` data-id="${esc(p.uuid)}"`:''}>${art?`<div class="banner bestart">${art}</div>`:''}<b class="bestno">${no}</b><span class="face">${p?skin(known[p.uuid]):skin({name})}</span><div class="bestmid"><span class="nm">${esc((p&&(names[p.uuid]||p.name))||name)}</span><div class="bt pills"></div><div class="bestwhy">${esc(why)}</div></div></div>`;
     }).join('')).join('');
 }
 
@@ -1348,6 +1353,13 @@ if(typeof IntersectionObserver!=='undefined')setInterval(()=>{
     if(box.dataset.h!==html){box.dataset.h=html;box.innerHTML=html;}
   }
 },500);
+
+// the top 100 of this list get a world and a move on their profile too
+function bestNo(p){
+  const n=String(p.name).toLowerCase(),i=BEST.flatMap(s=>s[1]).findIndex(([x])=>x.toLowerCase()===n||(p.uuid&&bestFound.get(x)?.uuid===p.uuid));
+  return i>=0&&i<100?i+1:0;
+}
+function bestMove(name){const k=Object.keys(ACTS);let h=0;for(const c of String(name).toLowerCase())h=(h*31+c.charCodeAt(0))>>>0;return k[h%k.length];}
 function draw(){
   const {k,data}=view,was=$('out').querySelector?.('.cols')?.scrollLeft;
   let html='';
@@ -1995,10 +2007,11 @@ function showProfile(raw){
   const list=ordered(p.rankings).map(([k,r])=>{const x=parts(r);return `<div class="row">${icon(k,44)}<div class="info"><b>${esc(MODES[k]||k)}</b><small>${x.retired?'Retired':'Active'}${x.peak?` · Peak ${esc(x.peak)}`:''} · ${points(r)} pts</small></div>${pill(x.t,'',undefined,x.retired)}</div>`;}).join('');
   const place=rankNow(p),rank=(place?'#'+esc(place)+' overall · ':'')+(lastTier(p)?'last new tier '+monthYear(lastTier(p))+' · ':'');
   if(RELICS.has(String(p.name).toLowerCase())){$('out').innerHTML=legendProfile(p);mountSkin(raw);watch();return;}
-  const who=bgKey(p,place),own=autoKey(p,place),move=activeLook(p.uuid)?.anim||(ACTS[own]?own:'');
+  const bn=bestNo(p),at=bn&&!(place>=1&&place<=100)?bn:place;
+  const who=bgKey(p,at),own=autoKey(p,at),move=activeLook(p.uuid)?.anim||(ACTS[own]?own:bn?bestMove(p.name):'');
   if(EPIC[who]){$('out').innerHTML=epicProfile(p,who,`<div class="row card prof yt"><div class="banner ytb epic w-${who}">${epicArt(p,who)}</div></div>`);mount3d(p,move);watch();return;}
-  const scene=who?sceneArt(who,power(place)):'',W=scene&&world(who,scene);
-  $('out').innerHTML=(W?W.bg:'')+'<button class="x" data-x aria-label="Close profile">&times;</button>'+(W&&W.title?`<div class="epithet">${esc(W.title)}</div>`:'')+(look_=>look_.art?`<div class="row card prof ${look_.cls}"><div ${look_.attr}>${look_.art}${figure(p,Number(rankNow(p)))}</div></div>`:'')(dress(p,place,{cls:'',attr:'class="banner ytb"',art:''}))+'<div id="skinslot"></div>'+row(p,`<small class="title">${title(p.points)}</small><br><small>${rank}${esc(p.points)} points</small>`)+'<div class="line"><button data-img="copy" style="flex:1">Copy as image</button><button data-img="share" style="flex:1">Share image</button></div><div class="line"><button id="fav" style="flex:1">'+(isFav(p.uuid)?'Remove favourite':'Add favourite')+'</button><button id="vs" style="flex:1">Compare</button></div><button id="lookbtn" style="width:100%">Change look</button><button id="cfg" style="width:100%">Configure tiers</button>'+(list||'<p>No tiers yet.</p>');
+  const scene=who?sceneArt(who,power(at)):'',W=scene&&world(who,scene);
+  $('out').innerHTML=(W?W.bg:'')+'<button class="x" data-x aria-label="Close profile">&times;</button>'+(W&&W.title?`<div class="epithet">${esc(W.title)}</div>`:'')+(look_=>look_.art?`<div class="row card prof ${look_.cls}"><div ${look_.attr}>${look_.art}${figure(p,Number(bn&&!(place>=1&&place<=100)?bn:rankNow(p)))}</div></div>`:'')(dress(p,at,{cls:'',attr:'class="banner ytb"',art:''}))+'<div id="skinslot"></div>'+row(p,`<small class="title">${title(p.points)}</small><br><small>${rank}${esc(p.points)} points</small>`)+'<div class="line"><button data-img="copy" style="flex:1">Copy as image</button><button data-img="share" style="flex:1">Share image</button></div><div class="line"><button id="fav" style="flex:1">'+(isFav(p.uuid)?'Remove favourite':'Add favourite')+'</button><button id="vs" style="flex:1">Compare</button></div><button id="lookbtn" style="width:100%">Change look</button><button id="cfg" style="width:100%">Configure tiers</button>'+(list||'<p>No tiers yet.</p>');
   if(move&&(!activeLook(p.uuid)||document.querySelector?.('.card.prof .banner'))){document.querySelector?.('#skinslot')?.remove();mount3d(p,move);}else mountSkin(raw);
   watch();
 }
