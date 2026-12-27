@@ -497,6 +497,10 @@ body:not(:has(#out [data-x])){
 .slot[data-peek]::before{content:'';position:absolute;inset:-8px -1px -6px}
 [data-peek] *{pointer-events:none} /* so the phone never treats the press as a press on a picture */
 </style>
+<style>
+.slot[data-peek].showpeak,.pill[data-peek].showpeak{position:relative;z-index:20}
+.slot[data-peek].showpeak::after,.pill[data-peek].showpeak::after{content:attr(data-peek);position:absolute;left:50%;bottom:calc(100% + 26px);transform:translateX(-50%);pointer-events:none;white-space:nowrap;background:#10131d;color:var(--c,#fff);border:2px solid var(--c,#8b7cff);border-radius:14px;padding:9px 14px;font-size:19px;font-weight:900;box-shadow:0 10px 26px #000a}
+</style>
 </head>
 <body>
 <main>
@@ -2186,7 +2190,7 @@ let holdTimer=null,held=null,heldAt=0;
 const letGo=()=>{
   clearTimeout(holdTimer);
   if(!held)return;
-  held.el.querySelector('.pl').textContent=held.text;held.el.classList.remove('peek');held=null;heldAt=Date.now();
+  held.el.querySelector('.pl').textContent=held.text;held.el.classList.remove('showpeak');held=null;heldAt=Date.now();
 };
 const warmed=new Set();
 function warm(id){
@@ -2207,7 +2211,7 @@ $('out').onpointerdown=e=>{
   const el=e.target.closest?.('[data-peek]');
   if(!el)return;
   heldAt=0;
-  holdTimer=setTimeout(()=>{const l=el.querySelector('.pl');held={el,text:l.textContent};l.textContent=el.dataset.peek;el.classList.add('peek');},160);
+  holdTimer=setTimeout(()=>{const l=el.querySelector('.pl');held={el,text:l.textContent};el.classList.add('showpeak');},160);
 };
 $('out').onpointerup=$('out').onpointercancel=$('out').onpointerleave=letGo;
 $('out').oncontextmenu=e=>{if(e.target.closest?.('[data-peek]'))e.preventDefault();};
