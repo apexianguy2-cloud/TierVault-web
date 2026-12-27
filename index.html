@@ -1275,6 +1275,18 @@ function creatorView(){
     ||(busyCreators()?'<div class="skel"></div>'.repeat(3):'<p>No creators match this filter.</p>'))+creatorEditor();
 }
 function setCreators(list){creators=list;save('creators',list);famous=null;famousAt=0;famousJob=false;draw();}
+function put(html){
+  const out=$('out');
+  if(!document.createElement||!out.replaceChildren){out.innerHTML=html;return;}
+  const next=document.createElement('template');next.innerHTML=html;
+  const old=new Map();for(const el of out.children||[])if(el.drawn)old.set(el.drawn,el);
+  out.replaceChildren(...[...next.content.children].map(el=>{
+    if(!el.classList.contains('card'))return el;
+    const src=el.outerHTML,same=old.get(src);
+    if(same)return same;
+    el.drawn=src;return el;
+  }));
+}
 function draw(){
   const {k,data}=view,was=$('out').querySelector?.('.cols')?.scrollLeft;
   let html='';
@@ -1329,7 +1341,7 @@ function draw(){
     if(cols)html=`<div class="cols">${cols}</div>`;
     if(pop)html=(html||(busyCreators()?'<div class="skel"></div>'.repeat(3):'<p>No creators in this mode.</p>'))+creatorEditor();
   }
-  $('out').innerHTML=html||'<p>No players.</p>';
+  put(html||'<p>No players.</p>');
   ahead();
   // keep the swiped-to column through redraws and closing a profile
   const cols=$('out').querySelector?.('.cols');
@@ -1953,8 +1965,14 @@ function refresh(){
   $('note').hidden=!Object.keys(edits).length;
 }
 function redraw(){if(view)draw();else if(profile)showProfile(profile);}
-let behind=null;
-function changed(){dirty=true;refresh();clearTimeout(behind);behind=setTimeout(redraw,60);}
+let behind=null,stale=false;
+function redrawSoon(){
+  clearTimeout(behind);
+  if($('dlg').open){stale=true;return;}
+  behind=setTimeout(()=>{stale=false;redraw();},80);
+}
+$('dlg').addEventListener?.('close',()=>{if(stale)redrawSoon();});
+function changed(){dirty=true;refresh();redrawSoon();}
 function saveMenu(armed,msg){
   menuFor='';
   const d=$('dlg');
@@ -2020,7 +2038,7 @@ async function demote(m,keep){
     const rec=edits[real.uuid]=edits[real.uuid]||{p:real,m:{}};
     rec.m[m]={t:'LT1',peak:'HT1',retired:false,by:keep,was:rec.m[m]};
     // download() swaps the real profile into the edit when it lands
-    if(real.stub)fetchPlayer({uuid:real.uuid,name:real.name}).then(()=>redraw(),()=>{});
+    if(real.stub)fetchPlayer({uuid:real.uuid,name:real.name}).then(redrawSoon,()=>{});
   }
   return moves.map(p=>names[p.uuid]||p.name);
 }
