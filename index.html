@@ -1332,9 +1332,22 @@ function bestView(){
     +BEST.map(([title,list])=>(title?`<p class="bestnote"><b>${title}</b></p>`:'')+list.map(([name,why])=>{
       const p=bestFound.get(name);no++;
       if(p&&(!known[p.uuid]||p.rankings))known[p.uuid]=p;
-      return `<div class="row bestrow"${p?` data-id="${esc(p.uuid)}"`:''}><b class="bestno">${no}</b><span class="face">${p?skin(known[p.uuid]):skin({name})}</span><div class="bestmid"><span class="nm">${esc((p&&(names[p.uuid]||p.name))||name)}</span><div class="bestwhy">${esc(why)}</div></div></div>`;
+      return `<div class="row bestrow"${p?` data-id="${esc(p.uuid)}"`:''}><b class="bestno">${no}</b><span class="face">${p?skin(known[p.uuid]):skin({name})}</span><div class="bestmid"><span class="nm">${esc((p&&(names[p.uuid]||p.name))||name)}</span><div class="bt pills"></div><div class="bestwhy">${esc(why)}</div></div></div>`;
     }).join('')).join('');
 }
+
+// each row shows the tiers TierVault has for that player, with this phone's edits
+if(typeof IntersectionObserver!=='undefined')setInterval(()=>{
+  if(!bestNow||view?.k!=='overall'||profile)return;
+  for(const r of document.querySelectorAll('.bestrow[data-id]')){
+    const b=r.getBoundingClientRect();
+    if(b.bottom<-400||b.top>innerHeight+400)continue;
+    const raw=instant({uuid:r.dataset.id});
+    if(!raw)continue;
+    const html=pills(mine(raw).rankings),box=r.querySelector('.bt');
+    if(box.dataset.h!==html){box.dataset.h=html;box.innerHTML=html;}
+  }
+},500);
 function draw(){
   const {k,data}=view,was=$('out').querySelector?.('.cols')?.scrollLeft;
   let html='';
