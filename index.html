@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/skinview3d@3.4.1/; style-src 'unsafe-inline'; img-src file: data: blob: https://render.crafty.gg https://crafthead.net; connect-src https://mctiers.net https://playerdb.co https://crafthead.net https://render.crafty.gg; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/skinview3d@3.4.1/; style-src 'unsafe-inline'; img-src file: data: blob: https://render.crafty.gg https://crafthead.net; connect-src https://mctiers.net https://elotiers.com https://api.mcpvp.jp https://playerdb.co https://crafthead.net https://render.crafty.gg; font-src data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TierVault (unofficial)</title>
@@ -516,6 +516,8 @@ body:not(:has(#out [data-x])){
 .bestrow .bestpts{font-size:19px;text-align:right}
 .bestrow .bestpts small{display:block;font-size:10px;opacity:.7}
 </style>
+<style>.row.bestrow{content-visibility:auto;contain-intrinsic-size:auto 76px}#sitemore{width:100%;padding:14px;margin:8px 0;font:inherit;font-weight:700;border-radius:14px;border:1px solid #3a3f5c;background:#1b1f33;color:#fff}</style>
+<style>.srcchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px}.srcchips button{flex:none;padding:9px 13px;border-radius:999px;border:1px solid #3a3f5c;background:#1b1f33;color:#fff;font:inherit;font-size:13px;font-weight:700}.srcchips button.on{background:#6a55e8;border-color:#8f7cff}</style>
 </head>
 <body>
 <main>
@@ -1326,14 +1328,81 @@ async function bestLoad(){
   bestJob=false;bestDone=bestFound.size>0;
 }
 function bestView(){
+  if(bestSrc!=='results')return srcChips()+siteView();
   bestLoad().catch(()=>{});
-  return '<p class="bestnote"><b>Best right now</b><br>Ranked by recent tournament results, not points. Researched 27 Dec 2026. This list does not update by itself.</p>'
+  return srcChips()+'<p class="bestnote"><b>Best right now</b><br>Ranked by recent tournament results, not points. Researched 27 Dec 2026. This list does not update by itself.</p>'
     +BEST.map(([name,why],i)=>{
       const p=bestFound.get(name);
       if(p&&(!known[p.uuid]||p.rankings))known[p.uuid]=p;
       return `<div class="row bestrow"${p?` data-id="${esc(p.uuid)}"`:''}><b class="bestno">${i+1}</b><span class="face">${p?skin(p):esc(name[0].toUpperCase())}</span><div class="bestmid"><span class="nm">${esc(name)}</span><div class="bestwhy">${esc(why)}</div></div></div>`;
     }).join('');
 }
+// Top 100 per tier site, 100 more at a time up to 5000
+const SITE_MAX=5000;
+const SITES={mctiers:['MCTiers','active pts','Only tiers still held on mctiers.net. Retired tiers count for nothing.'],pvptiers:['PvPTiers','rating','By way of EloTiers, updated in the last 30 days. It cannot show which tiers are retired, and many players tie.'],pvphq:['PvPHQ','rating','PvPHQ data by way of EloTiers. Match rating, only players with 30+ matches and a match record updated in the last 30 days. Differs from PvPHQ\'s points board.'],subtiers:['SubTiers','rating','By way of EloTiers, updated in the last 30 days. It cannot show which tiers are retired.'],jptiers:['JPTiers','active pts','Japan only. Only tiers still held on mcpvp.jp.']};
+let bestSrc='results';
+const site={};
+const siteState=k=>site[k]||(site[k]={list:[],seen:new Set(),next:0,busy:false,end:false,err:''});
+const srcChips=()=>'<div class="srcchips">'+[['results','Results'],...Object.entries(SITES).map(([k,v])=>[k,v[0]])].map(([k,t])=>`<button type="button" data-src="${k}"${k===bestSrc?' class="on"':''}>${t}</button>`).join('')+'</div>';
+const liveSite=k=>k==='mctiers'||k==='jptiers';
+const heldPoints=p=>Object.values(p.rankings||{}).map(parts).filter(x=>!x.retired).reduce((n,x)=>n+(BASE[x.t]||0),0);
+const RECENT=30*86400000;
+async function sitePage(k,S){
+  const url=k==='mctiers'?`https://mctiers.net/api/v2/mode/overall?from=${S.next}&count=50`
+    :k==='jptiers'?`https://api.mcpvp.jp/api/v2/mode/overall?from=${S.next}&count=50`
+    :`https://elotiers.com/api/top?type=${k}&mode=overall&limit=100&page=${S.next+1}`;
+  const r=await fetch(url);
+  if(!r.ok)throw new Error(r.status===429?'Too many requests. Wait a minute and try again.':'The site answered '+r.status+'.');
+  const j=await r.json(),rows=Array.isArray(j)?j:j.top||[];
+  S.next+=Array.isArray(j)?rows.length:1;
+  let fresh=0;
+  for(const x of rows){
+    const id=x.uuid||x.player_uuid,name=x.name||x.player_name;
+    if(!id||!name||S.seen.has(id))continue;
+    S.seen.add(id);fresh++;
+    let value;
+    if(liveSite(k)){S.floor=x.points||0;value=heldPoints(x);if(!value)continue;}
+    else{
+      if(x.updated_at&&Date.now()-Date.parse(x.updated_at)>RECENT)continue;
+      if(k==='pvphq'&&(x.wins||0)+(x.losses||0)<30)continue;
+      value=Math.round(x.elo||0);
+    }
+    S.list.push({uuid:id,name,value});
+  }
+  if(!fresh)S.end=true;
+  if(liveSite(k))S.list.sort((a,b)=>b.value-a.value);
+}
+// for the tier sites the order is only final once nobody further down the all-time board could still pass
+const enough=(k,S,want)=>S.list.length>=want&&(!liveSite(k)||S.list[want-1].value>=S.floor);
+async function siteLoad(k){
+  const S=siteState(k);
+  if(S.busy)return;
+  S.busy=true;S.err='';
+  const want=Math.min((S.shown||0)+100,SITE_MAX);
+  try{for(let n=0;n<60&&!S.end&&!enough(k,S,want);n++)await sitePage(k,S);
+    S.partial=!S.end&&!enough(k,S,want);}
+  catch(e){S.err=/site answered|Too many/.test(e.message)?e.message:'Could not reach '+SITES[k][0]+' from this app.';}
+  S.shown=Math.min(want,S.list.length);S.busy=false;
+  if(bestNow&&bestSrc===k&&view?.k==='overall')draw();
+}
+function siteView(){
+  const k=bestSrc,S=siteState(k),[title,unit,note]=SITES[k];
+  if(!S.list.length&&!S.busy&&!S.err&&!S.end)setTimeout(()=>siteLoad(k),0);
+  const rows=S.list.slice(0,S.shown||0).map((e,i)=>{
+    if(!known[e.uuid])known[e.uuid]={uuid:e.uuid,name:e.name};
+    return `<div class="row bestrow" data-id="${esc(e.uuid)}"><b class="bestno">${i+1}</b><span class="face">${skin(known[e.uuid])}</span><div class="bestmid"><span class="nm">${esc(e.name)}</span></div><b class="bestpts">${e.value}<small>${unit}</small></b></div>`;}).join('');
+  const more=(!S.end||S.list.length>(S.shown||0))&&(S.shown||0)<SITE_MAX&&S.list.length;
+  return `<p class="bestnote"><b>${title} top ${S.shown||100}</b><br>${note}${S.partial?' Order may still shift as more load.':''}</p>`+rows
+    +(S.err?`<p class="bestnote">${esc(S.err)}</p>`:'')
+    +(!S.list.length&&!S.err&&!S.end?'<div class="skel"></div>'.repeat(4):'')
+    +(more||S.err?`<button type="button" id="sitemore">${S.err?'Try again':'Show 100 more'}</button>`:'');
+}
+document.addEventListener?.('click',e=>{
+  const c=e.target.closest?.('[data-src]');
+  if(c){bestSrc=c.dataset.src;draw();return;}
+  const m=e.target.closest?.('#sitemore');
+  if(m){m.disabled=true;m.textContent='Loading...';siteLoad(bestSrc);}
+});
 function draw(){
   const {k,data}=view,was=$('out').querySelector?.('.cols')?.scrollLeft;
   let html='';
