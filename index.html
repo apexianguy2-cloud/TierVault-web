@@ -504,7 +504,18 @@ const seen=typeof IntersectionObserver==='undefined'?null:new IntersectionObserv
     else lookup(id).then(p=>{if(p)el.textContent=p.username;});
   }
 });
-const watch=()=>{auraWatch();MOVES100.apply();if(seen){seen.disconnect();$('out').querySelectorAll('.row[data-id]').forEach(r=>seen.observe(r));}};
+const pfNear=new Set(),pfBusy=new Set();let pfPause=0;
+const pfWatch=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(list=>{
+  for(const x of list){const id=x.target.dataset.id;x.isIntersecting?pfNear.add(id):pfNear.delete(id);}
+});
+if(pfWatch)setInterval(()=>{
+  if(profile||pfBusy.size>=2||Date.now()<pfPause)return;
+  const id=[...pfNear].find(i=>!pfBusy.has(i)&&!instant({uuid:i}));
+  if(!id)return;
+  pfNear.delete(id);pfBusy.add(id); // one try per appearance
+  fetchPlayer({uuid:id,name:known[id]?.name}).catch(e=>{if(e.status===429)pfPause=Date.now()+30000;}).finally(()=>pfBusy.delete(id));
+},300);
+const watch=()=>{auraWatch();MOVES100.apply();if(pfWatch){pfWatch.disconnect();pfNear.clear();$('out').querySelectorAll('.row[data-id]').forEach(r=>pfWatch.observe(r));}if(seen){seen.disconnect();$('out').querySelectorAll('.row[data-id]').forEach(r=>seen.observe(r));}};
 
 // tier editing. Unsaved changes are lost when the app closes.
 const BASE={HT1:60,LT1:45,HT2:30,LT2:20,HT3:10,LT3:6,HT4:4,LT4:3,HT5:2,LT5:1};
@@ -1413,7 +1424,7 @@ const profiles=new Map(),jobs=new Map(),FRESH=60000;
 try{for(const p of JSON.parse(localStorage.getItem('tv:profiles'))||[])if(p?.uuid&&p.rankings)profiles.set(p.uuid,{p,at:0});}catch(e){}
 function remember(p){
   profiles.delete(p.uuid);profiles.set(p.uuid,{p,at:Date.now()});
-  try{localStorage.setItem('tv:profiles',JSON.stringify([...profiles.values()].slice(-60).map(x=>x.p)));}catch(e){}
+  try{localStorage.setItem('tv:profiles',JSON.stringify([...profiles.values()].slice(-300).map(x=>x.p)));}catch(e){}
 }
 function fetchPlayer(who){
   const c=who.uuid&&profiles.get(who.uuid);
@@ -1871,11 +1882,15 @@ function closeProfile(){
   if(!back)return show('overall');
   current=back.current;view=back.view;tabs();draw();scrollTo(0,back.y);
 }
+function waiting(who){
+  const id=who.uuid?encodeURIComponent(who.uuid):'',name=names[who.uuid]||who.name||'';
+  return `<button class="x" data-x aria-label="Close profile">&times;</button><div style="text-align:center;padding-top:44px">${id?`<img alt="" src="${CRAFTY}/3d/full/${id}" style="height:260px">`:''}<h2>${esc(name)}</h2><p>Loading tiers...</p></div><div class="skel"></div>`;
+}
 async function search(who){
   if(view){view.x=$('out').querySelector?.('.cols')?.scrollLeft||0;back={current,view,y:globalThis.scrollY||0};}
   const id=++req,now=instant(who);
   current='';view=null;tabs();$('more').hidden=true;$('status').textContent='';
-  if(now)showProfile(now);else $('out').innerHTML='<div class="skel"></div>';
+  if(now)showProfile(now);else $('out').innerHTML=waiting(who);
   try{const p=await fetchPlayer(who);if(id===req&&differs(now,p))showProfile(p);}
   catch(e){if(id!==req)return;if(now)$('status').textContent='Could not refresh: '+e.message;else fail(e);}
 }
