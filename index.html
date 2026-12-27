@@ -1488,7 +1488,7 @@ function instant({uuid,name}){
   if(!uuid&&name)uuid=[...profiles.values()].find(x=>String(x.p.name).toLowerCase()===name.toLowerCase())?.p.uuid;
   if(!uuid)return null;
   const k=known[uuid];
-  return edits[uuid]?.p||profiles.get(uuid)?.p||(k?.rankings&&!k.edited?k:null);
+  return (edits[uuid]?.p?.stub?null:edits[uuid]?.p)||profiles.get(uuid)?.p||(k?.rankings&&!k.edited?k:null);
 }
 const differs=(a,b)=>!a||['rankings','points','overall','region','name'].some(f=>JSON.stringify(a[f])!==JSON.stringify(b[f]));
 async function download({uuid,name}){
@@ -1953,7 +1953,8 @@ function refresh(){
   $('note').hidden=!Object.keys(edits).length;
 }
 function redraw(){if(view)draw();else if(profile)showProfile(profile);}
-function changed(){dirty=true;refresh();redraw();}
+let behind=null;
+function changed(){dirty=true;refresh();clearTimeout(behind);behind=setTimeout(redraw,60);}
 function saveMenu(armed,msg){
   menuFor='';
   const d=$('dlg');
@@ -2000,12 +2001,15 @@ function saveMenu(armed,msg){
 }
 // whoever else holds an active HT1 drops to LT1 with an HT1 peak
 async function demote(m,keep){
-  const data=await modeList(m);
+  const kept=load('ht1_'+m),fresh=modeList(m).then(d=>{save('ht1_'+m,d['1']||[]);return d;});
+  let data;
+  if(kept){data={1:kept};fresh.catch(()=>{});}else data=await fresh; // a remembered list is used at once
   const holders=new Map((data['1']||[]).filter(p=>p.pos===0).map(p=>[p.uuid,p]));
   for(const [id,e] of Object.entries(edits))if(e.m[m]?.t==='HT1')holders.set(id,e.p);
   holders.delete(keep);
   const moves=[];
-  const reals=await Promise.all([...holders.values()].map(p=>instant({uuid:p.uuid})||fetchPlayer({uuid:p.uuid,name:p.name})));
+  const reals=[...holders.values()].map(p=>instant({uuid:p.uuid})||
+    {stub:true,uuid:p.uuid,name:p.name,region:p.region,points:BASE.HT1,rankings:{[m]:{tier:1,pos:0,retired:false}}});
   for(const real of reals){
     const r=mine(real).rankings?.[m];
     // the mode list says HT1, even if the profile call has nothing for it
@@ -2015,6 +2019,8 @@ async function demote(m,keep){
   for(const real of moves){
     const rec=edits[real.uuid]=edits[real.uuid]||{p:real,m:{}};
     rec.m[m]={t:'LT1',peak:'HT1',retired:false,by:keep,was:rec.m[m]};
+    // download() swaps the real profile into the edit when it lands
+    if(real.stub)fetchPlayer({uuid:real.uuid,name:real.name}).then(()=>redraw(),()=>{});
   }
   return moves.map(p=>names[p.uuid]||p.name);
 }
@@ -2037,7 +2043,7 @@ let readyAt=0;
 async function readyHT1(){
   if(Date.now()-readyAt<240000)return;
   readyAt=Date.now();
-  const got=await Promise.allSettled(Object.keys(MODES).filter(m=>m!=='overall'&&m!=='retired').map(m=>modeList(m)));
+  const got=await Promise.allSettled(Object.keys(MODES).filter(m=>m!=='overall'&&m!=='retired').map(m=>modeList(m).then(d=>{save('ht1_'+m,d['1']||[]);return d;})));
   const want=new Map();
   for(const l of got)for(const p of l.value?.['1']||[])if(p.pos===0&&!instant({uuid:p.uuid}))want.set(p.uuid,p);
   const queue=[...want.values()];
