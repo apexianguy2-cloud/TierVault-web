@@ -2068,6 +2068,9 @@ async function readyHT1(){
   const worker=async()=>{while(queue.length){const p=queue.shift();try{await fetchPlayer({uuid:p.uuid,name:p.name});}catch(e){if(e.status===429)queue.length=0;}}};
   worker();worker();
 }
+if(globalThis.setTimeout&&document.head)setTimeout(()=>{
+  for(const m of Object.keys(MODES))if(m!=='overall'&&m!=='retired')modeList(m).then(d=>save('ht1_'+m,d['1']||[]),()=>{});
+},2500);
 const modeList=m=>{const c=lists.get(m);if(c&&Date.now()-c.at<300000)return c.data;const data=get(`/mode/${m}?from=0&count=50`);lists.set(m,{data,at:Date.now()});data.catch(()=>lists.delete(m));return data;};
 function menu(raw,msg){
   menuFor=raw.uuid;
