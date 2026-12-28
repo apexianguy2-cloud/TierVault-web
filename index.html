@@ -516,12 +516,15 @@ body:not(:has(#out [data-x])){
 .bestrow .bestpts{font-size:19px;text-align:right}
 .bestrow .bestpts small{display:block;font-size:10px;opacity:.7}
 </style>
-<style>.row.bestrow{content-visibility:auto;contain-intrinsic-size:auto 76px}#sitemore{width:100%;padding:14px;margin:8px 0;font:inherit;font-weight:700;border-radius:14px;border:1px solid #3a3f5c;background:#1b1f33;color:#fff}</style>
+<style>#sitemore{width:100%;padding:14px;margin:8px 0;font:inherit;font-weight:700;border-radius:14px;border:1px solid #3a3f5c;background:#1b1f33;color:#fff}</style>
 <style>.srcchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px}.srcchips button{flex:none;padding:9px 13px;border-radius:999px;border:1px solid #3a3f5c;background:#1b1f33;color:#fff;font:inherit;font-size:13px;font-weight:700}.srcchips button.on{background:#6a55e8;border-color:#8f7cff}.row.bestrow.besttop{position:relative;overflow:hidden;isolation:isolate;min-height:112px;contain-intrinsic-size:auto 130px}
 .bestrow .bestart{position:absolute!important;inset:0!important;width:auto!important;height:auto!important;margin:0!important;z-index:-1;opacity:.6}
 .besttop .bestno,.besttop .nm,.besttop .bestwhy{text-shadow:0 1px 3px #000,0 0 8px #000}
 .besttop .bestwhy{color:#fff}
 .bestmore summary{margin-top:8px;font-weight:700;color:#e8b93c;cursor:pointer}.bestmore p{margin:8px 0;line-height:1.45;font-size:14px}.bestmore[open]{background:#10121fe6;color:#fff;border-radius:10px;padding:0 10px}
+.row.bestrow{content-visibility:visible!important}
+#panel #theme,#panel #edit{width:auto!important;height:44px!important;flex:1;flex-direction:row;gap:8px;font-size:13.5px}
+#panel #edit svg{width:24px;height:24px}#panel #edit small{font-size:13.5px}
 </style>
 </head>
 <body>
@@ -1303,7 +1306,7 @@ function put(html){
   const next=document.createElement('template');next.innerHTML=html;
   const old=new Map();for(const el of out.children||[])if(el.drawn)old.set(el.drawn,el);
   out.replaceChildren(...[...next.content.children].map(el=>{
-    if(!el.classList.contains('card'))return el;
+    if(!el.classList.contains('card')&&!el.classList.contains('bestrow'))return el;
     const src=el.outerHTML,same=old.get(src);
     if(same)return same;
     el.drawn=src;return el;
@@ -1342,18 +1345,24 @@ function bestView(){
 }
 
 // each row shows the tiers TierVault has for that player, with this phone's edits
-if(typeof IntersectionObserver!=='undefined')setInterval(()=>{
+function bestPaint(){
   if(!bestNow||view?.k!=='overall'||profile)return;
   for(const r of document.querySelectorAll('.bestrow')){
-    const b=r.getBoundingClientRect(),far=b.bottom<-400||b.top>innerHeight+400;
-    bestArt(r,far);
-    if(far||!r.dataset.id)continue;
+    const b=r.getBoundingClientRect(),gap=Math.max(-b.bottom,b.top-innerHeight);
+    // added two screens ahead, dropped only four screens away, so nothing blinks at the edge
+    if(gap<innerHeight*2)bestArt(r,false);else if(gap>innerHeight*4)bestArt(r,true);
+    if(gap>400||!r.dataset.id)continue;
     const raw=instant({uuid:r.dataset.id});
     if(!raw)continue;
     const html=pills(mine(raw).rankings),box=r.querySelector('.bt');
     if(box.dataset.h!==html){box.dataset.h=html;box.innerHTML=html;}
   }
-},500);
+}
+if(typeof IntersectionObserver!=='undefined'){
+  setInterval(bestPaint,500);
+  let due=false;
+  addEventListener('scroll',()=>{if(due||!bestNow)return;due=true;requestAnimationFrame(()=>{due=false;bestPaint();});},{passive:true});
+}
 
 // the top 100 of this list get a world and a move on their profile too
 function bestNo(p){
@@ -1365,8 +1374,7 @@ function bestMove(name){const k=Object.keys(ACTS);let h=0;for(const c of String(
 function bestArt(r,far){
   const old=r.querySelector('.bestart'),no=Number(r.dataset.no);
   if(far||no>270){old?.remove();return;}
-  const name=r.dataset.name,p=bestFound.get(name),n=Math.min(no,100);
-  const key=((p||NAMED[name.toLowerCase()])&&autoKey({name:p?.name||name,uuid:p?.uuid},n))||ownWorld(name.toLowerCase());
+  const name=r.dataset.name,n=Math.min(no,100),key=bestKey(bestFound.get(name),name);
   if(old?.dataset.key===key)return;
   old?.remove();
   r.insertAdjacentHTML('afterbegin',`<div class="banner bestart" data-key="${esc(key)}">${sceneArt(key,power(n))}</div>`);
@@ -1380,6 +1388,25 @@ if(typeof document!=='undefined'&&document.addEventListener){
     e.stopPropagation();
     if(e.target.closest('summary'))m.open?bestOpen.delete(m.dataset.n):bestOpen.add(m.dataset.n);
   },true);
+}
+// one world per player, chosen once and remembered, so a row and its profile never swap pictures
+let bestKeys={};try{bestKeys=JSON.parse(localStorage.getItem('tv:bestbg'))||{};}catch(e){}
+function bestKey(p,name){
+  const n=String(name).toLowerCase();
+  if(TOP100.includes(n)||NAMED[n]||EPIC[n])return n;
+  if(!bestKeys[n]){
+    bestKeys[n]=(p&&bgMap[p.uuid])||ownWorld(n);
+    try{localStorage.setItem('tv:bestbg',JSON.stringify(bestKeys));}catch(e){}
+  }
+  return bestKeys[n];
+}
+// Bright and Edit live inside the menu
+if(typeof document!=='undefined'&&document.querySelector){
+  const panel=document.getElementById('panel'),t=document.getElementById('theme'),ed=document.getElementById('edit');
+  if(panel?.appendChild&&t&&ed){
+    const line=document.createElement('div');line.className='line';line.append(t,ed);panel.appendChild(line);
+    for(const b of [t,ed])b.addEventListener('click',e=>{e.stopPropagation();openPanel(false);});
+  }
 }
 function draw(){
   const {k,data}=view,was=$('out').querySelector?.('.cols')?.scrollLeft;
@@ -1438,6 +1465,7 @@ function draw(){
     if(pop)html=(html||(busyCreators()?'<div class="skel"></div>'.repeat(3):'<p>No creators in this mode.</p>'))+creatorEditor();
   }
   put(html||'<p>No players.</p>');
+  if(bestNow)bestPaint();
   ahead();
   // keep the swiped-to column through redraws and closing a profile
   const cols=$('out').querySelector?.('.cols');
@@ -2029,7 +2057,8 @@ function showProfile(raw){
   const place=rankNow(p),rank=(place?'#'+esc(place)+' overall · ':'')+(lastTier(p)?'last new tier '+monthYear(lastTier(p))+' · ':'');
   if(RELICS.has(String(p.name).toLowerCase())){$('out').innerHTML=legendProfile(p);mountSkin(raw);watch();return;}
   const bn=bestNo(p),at=bn&&!(place>=1&&place<=100)?Math.min(bn,100):place;
-  const who=bgKey(p,at),own=autoKey(p,at),move=activeLook(p.uuid)?.anim||(ACTS[own]?own:bn?bestMove(p.name):'');
+  const same=bn&&!(place>=1&&place<=100)?bestKey(p,BEST.flatMap(s=>s[1])[bn-1][0]):'';
+  const who=same?activeLook(p.uuid)?.bg||same:bgKey(p,at),own=same||autoKey(p,at),move=activeLook(p.uuid)?.anim||(ACTS[own]?own:bn?bestMove(p.name):'');
   if(EPIC[who]){$('out').innerHTML=epicProfile(p,who,`<div class="row card prof yt"><div class="banner ytb epic w-${who}">${epicArt(p,who)}</div></div>`);mount3d(p,move);watch();return;}
   const scene=who?sceneArt(who,power(at)):'',W=scene&&world(who,scene);
   $('out').innerHTML=(W?W.bg:'')+'<button class="x" data-x aria-label="Close profile">&times;</button>'+(W&&W.title?`<div class="epithet">${esc(W.title)}</div>`:'')+(look_=>look_.art?`<div class="row card prof ${look_.cls}"><div ${look_.attr}>${look_.art}${figure(p,Number(bn&&!(place>=1&&place<=100)?Math.min(bn,100):rankNow(p)))}</div></div>`:'')(dress(p,at,{cls:'',attr:'class="banner ytb"',art:''}))+'<div id="skinslot"></div>'+row(p,`<small class="title">${title(p.points)}</small><br><small>${rank}${esc(p.points)} points</small>`)+'<div class="line"><button data-img="copy" style="flex:1">Copy as image</button><button data-img="share" style="flex:1">Share image</button></div><div class="line"><button id="fav" style="flex:1">'+(isFav(p.uuid)?'Remove favourite':'Add favourite')+'</button><button id="vs" style="flex:1">Compare</button></div><button id="lookbtn" style="width:100%">Change look</button><button id="cfg" style="width:100%">Configure tiers</button>'+(list||'<p>No tiers yet.</p>');
