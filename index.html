@@ -604,6 +604,17 @@ h1 .logo{animation:flip3d 7s ease-in-out infinite}
 .champ{animation:champ .9s cubic-bezier(.2,.9,.3,1.4)}
 @keyframes champ{from{transform:rotate(-200deg) scale(.1);opacity:0}}
 </style>
+<style id="wow3">
+#toolsbtn{width:100%;padding:12px;margin:0 0 8px;border-radius:999px;font-weight:800;border:2px dashed var(--a2,#ec4899);background:var(--card);color:var(--text)}
+#dlg #tq{width:100%;box-sizing:border-box;margin:10px 0;padding:11px 14px;border-radius:999px;border:2px solid var(--acc);background:var(--card);color:var(--text);font:inherit}
+#tl{display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow:auto}#tl button{padding:11px 14px;border-radius:999px;text-align:left;font-weight:700}
+#shownote{font-weight:800}#shownote[hidden]{display:none}#shownote button{flex:none!important;padding:8px 14px!important}
+.stat{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}.stat span{width:70px}.stat i{height:12px;border-radius:9px;background:linear-gradient(90deg,var(--acc),var(--a2,#ec4899))}
+html.calm *,html.calm *::before,html.calm *::after{animation:none!important;transition:none!important}
+html.calm .bestrow{transform:none!important}
+html.bigtext .bestwhy,html.bigtext .bestmore p,html.bigtext .bestnote{font-size:17px!important}html.bigtext .bestrow .nm{font-size:20px}
+</style>
+<style id="fit">main{min-width:0;width:100%;max-width:min(720px,100vw);box-sizing:border-box;overflow-x:clip}.bestrow .bestmid{min-width:0;flex:1}.bestwhy,.bestnote{white-space:normal;overflow-wrap:anywhere}#kit,#kit>*{min-width:0}</style>
 </head>
 <body>
 <main>
@@ -1403,6 +1414,7 @@ async function bestLoad(){
   // the game mode lists give most ids in nine requests
   const lists=await Promise.allSettled(Object.keys(MODES).filter(m=>m!=='overall'&&m!=='retired').map(m=>modeList(m)));
   for(const l of lists)for(const tier of Object.values(l.value||{}))for(const p of tier){const n=want.get(String(p.name).toLowerCase());if(n)bestFound.set(n,{uuid:p.uuid,name:p.name});}
+  bestNote(lists);
   redraw();
   let got=0;
   for(const [,n] of want){
@@ -1546,6 +1558,20 @@ function patchBest(out,next){
   });
   return true;
 }
+// which game modes and region each listed player has, from the mode lists
+const bestModes=new Map(),bestRegion=new Map();
+function bestNote(lists){
+  const keys=Object.keys(MODES).filter(m=>m!=='overall'&&m!=='retired'),want=new Map(BEST.flatMap(s=>s[1]).map(([n])=>[n.toLowerCase(),n]));
+  lists.forEach((l,i)=>{for(const tier of Object.values(l.value||{}))for(const p of tier){
+    const n=want.get(String(p.name).toLowerCase());if(!n)continue;
+    if(!bestModes.has(n))bestModes.set(n,new Set());bestModes.get(n).add(keys[i]);
+    if(p.region)bestRegion.set(n,p.region);
+  }});
+}
+// a player the lists have not found yet still opens on a tap
+if(typeof document!=='undefined'&&document.getElementById?.('out')?.addEventListener)document.getElementById('out').addEventListener('click',e=>{
+  const r=e.target.closest?.('.bestrow');if(r&&!r.dataset.id&&!e.target.closest('.bestmore'))search({name:r.dataset.name});
+});
 function draw(){
   const {k,data}=view,was=$('out').querySelector?.('.cols')?.scrollLeft;
   let html='';
@@ -2219,7 +2245,7 @@ async function search(who){
   current='';view=null;tabs();$('more').hidden=true;$('status').textContent='';
   if(now)showProfile(now);else $('out').innerHTML=waiting(who);
   try{const p=await fetchPlayer(who);if(id===req&&differs(now,p))showProfile(p);}
-  catch(e){if(id!==req)return;if(now)$('status').textContent='Could not refresh: '+e.message;else fail(e);}
+  catch(e){if(id!==req)return;if(now)$('status').textContent='Could not refresh: '+e.message;else{fail(e);$('out').insertAdjacentHTML?.('afterbegin','<button class=\'x\' data-x aria-label=\'Close profile\'>&times;</button>');}}
 }
 const copy=v=>JSON.parse(JSON.stringify(v));
 function refresh(){
@@ -2745,7 +2771,7 @@ show('overall');
   if(typeof document==='undefined'||!document.body?.appendChild||!document.querySelector)return;
   const root=document.documentElement,SKINS={nebula:['#8b5cf6','#ec4899'],inferno:['#ef4444','#facc15'],emerald:['#059669','#a3e635'],ocean:['#2563eb','#5eead4'],sunset:['#db2777','#fbbf24']};
   const el=(tag,props)=>Object.assign(document.createElement(tag),props);
-  const calm=()=>globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
+  const calm=()=>root.classList.contains('calm')||globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
   let skin_='nebula';try{skin_=localStorage.getItem('tv:skin')||skin_;}catch(e){}
   if(!SKINS[skin_])skin_='nebula';
   root.dataset.skin=skin_;
@@ -2766,14 +2792,7 @@ show('overall');
   kit.innerHTML='<input placeholder="Find a player in this list" autocomplete="off"><div><button data-go="1">Top</button><button data-go="50">#50</button><button data-go="100">#100</button><button data-go="200">#200</button></div><div><button class="hot" data-random>Random player</button><button class="hot" data-duel>Who ranks higher?</button></div>';
   const bests=document.getElementById('bests');bests?.after?.(kit);
   const input=kit.querySelector('input');
-  function filter(){
-    const q=(input?.value||'').trim().toLowerCase();
-    for(const r of document.querySelectorAll('.bestrow')){
-      const hide=q&&!(r.dataset.name+' '+(r.querySelector('.nm')?.textContent||'')).toLowerCase().includes(q);
-      r.style.display=hide?'none':'';
-    }
-  }
-  input?.addEventListener('input',()=>{filter();bestPaint();});
+  input?.addEventListener('input',()=>{bestPaint();});
   let streak=0;
   function duel(){
     const d=$('dlg'),names_=all(),pick=()=>Math.floor(Math.random()*Math.min(names_.length,100));
@@ -2794,7 +2813,7 @@ show('overall');
   }
   kit.addEventListener('click',e=>{
     const t=e.target.closest('button');if(!t)return;
-    if(t.dataset.go){input.value='';filter();document.querySelector(`.bestrow[data-no="${t.dataset.go}"]`)?.scrollIntoView({block:'center'});bestPaint();}
+    if(t.dataset.go){input.value='';input.dispatchEvent(new Event('input'));document.querySelector(`.bestrow[data-no="${t.dataset.go}"]`)?.scrollIntoView({block:'center'});bestPaint();}
     else if(t.dataset.random!==undefined){const n=all();open(n[Math.floor(Math.random()*n.length)]);}
     else if(t.dataset.duel!==undefined)duel();
   });
@@ -2814,7 +2833,6 @@ show('overall');
     kit.hidden=!(bestNow&&bestKind==='today'&&current==='overall'&&!profile);
     root.classList.toggle('listing',!kit.hidden);
     if(io)for(const r of document.querySelectorAll('.row.card'))if(!seen.has(r)){seen.add(r);io.observe(r);}
-    if(!kit.hidden&&input.value)filter();
   }
   const out=document.getElementById('out');
   if(typeof MutationObserver!=='undefined'&&out)new MutationObserver(tend).observe(out,{childList:true});
@@ -2836,7 +2854,7 @@ show('overall');
 (()=>{
   const kit=typeof document!=='undefined'&&document.getElementById?.('kit');
   if(!kit?.insertAdjacentHTML||!kit.querySelector)return;
-  const calm=()=>globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
+  const calm=()=>document.documentElement.classList.contains('calm')||globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
   const names_=()=>BEST.flatMap(s=>s[1]).map(x=>x[0]);
   const shown_=n=>{const p=bestFound.get(n);return (p&&(names[p.uuid]||p.name))||n;};
   const open=n=>search(bestFound.get(n)||{name:n});
@@ -2909,6 +2927,88 @@ show('overall');
       r.style.transform=`perspective(700px) rotateX(${(-d*9).toFixed(1)}deg) rotateZ(${(d*(r.dataset.no%2?1:-1)*.8).toFixed(2)}deg)`;
     }
   });},{passive:true});
+})();
+
+// a searchable tool box, list filters and comfort settings
+(()=>{
+  const kit=typeof document!=='undefined'&&document.getElementById?.('kit'),bests=document.getElementById?.('bests');
+  if(!kit?.querySelector||!bests?.appendChild)return;
+  const root=document.documentElement;
+  const names_=()=>BEST.flatMap(s=>s[1]).map(x=>x[0]);
+  const shown_=n=>{const p=bestFound.get(n);return (p&&(names[p.uuid]||p.name))||n;};
+  const flag=(k,v)=>{try{if(v===undefined)return !!localStorage.getItem('tv:'+k);v?localStorage.setItem('tv:'+k,'1'):localStorage.removeItem('tv:'+k);}catch(e){}return !!v;};
+  for(const k of ['calm','bigtext'])root.classList.toggle(k,flag(k));
+  const pick={mode:'',region:'',fav:false};
+  function filter(){
+    const q=(kit.querySelector('input')?.value||'').trim().toLowerCase();let n=0,total=0;
+    for(const r of document.querySelectorAll('.bestrow')){
+      const name=r.dataset.name,id=r.dataset.id;total++;
+      const hide=(q&&!(name+' '+shown_(name)).toLowerCase().includes(q))||(pick.mode&&!bestModes.get(name)?.has(pick.mode))||(pick.region&&bestRegion.get(name)!==pick.region)||(pick.fav&&!(id&&isFav(id)));
+      r.style.display=hide?'none':'';if(!hide)n++;
+    }
+    const note=document.getElementById('shownote');
+    if(note){const on=pick.mode||pick.region||pick.fav;note.hidden=!on;if(on)note.firstElementChild.textContent=`${n} of ${total}: ${[pick.mode&&MODES[pick.mode],pick.region,pick.fav&&'favourites'].filter(Boolean).join(', ')}`;}
+  }
+  kit.insertAdjacentHTML('beforeend','<div id="shownote" hidden><span style="flex:1;align-self:center"></span><button>Clear filters</button></div>');
+  document.getElementById('shownote').lastElementChild.addEventListener('click',()=>{pick.mode=pick.region='';pick.fav=false;filter();bestPaint();});
+
+  const dlg=body=>{const d=$('dlg');d.innerHTML=`<button class="x" data-t="close" aria-label="Close">&times;</button>${body}`;d.onchange=null;if(!d.open)d.showModal();return d;};
+  const showToday=()=>{if(!(bestNow&&bestKind==='today'&&current==='overall'&&!profile))bests.querySelector('[data-kind=today]').click();};
+  const filtered=(k,v)=>{showToday();pick[k]=v;filter();bestPaint();};
+  async function copy10(){
+    const text='TierVault, Best of today\n'+names_().slice(0,10).map((n,i)=>`${i+1}. ${shown_(n)}`).join('\n');
+    let ok=false;try{await navigator.clipboard.writeText(text);ok=true;}catch(e){}
+    dlg(`<b style="font-size:18px">${ok?'Copied':'Copy this text'}</b><br><textarea rows="12" style="width:100%">${esc(text)}</textarea>`).onclick=e=>{if(e.target.closest('[data-t=close]'))$('dlg').close();};
+  }
+  function stats(){
+    const count=(list)=>list.reduce((o,k)=>(o[k]=(o[k]||0)+1,o),{});
+    const bars=o=>{const max=Math.max(1,...Object.values(o));return Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="stat"><span>${esc(MODES[k]||k)}</span><i style="width:${v/max*55}%"></i><b>${v}</b></div>`).join('')||'<small>Still loading. Open Best of today and try again.</small>';};
+    dlg(`<b style="font-size:18px">List numbers</b><br><small>Best of today players that show up in MCTiers mode lists.</small><h3>By game mode</h3>${bars(count([...bestModes.values()].flatMap(s=>[...s])))}<h3>By region</h3>${bars(count([...bestRegion.values()]))}`).onclick=e=>{if(e.target.closest('[data-t=close]'))$('dlg').close();};
+  }
+  const press=sel=>()=>document.querySelector(sel)?.click();
+  const inKit=sel=>()=>{showToday();kit.querySelector(sel)?.click();};
+  const tools=()=>[
+    ['Best of today','list top',showToday],
+    ['Best of history','list legends career',()=>{if(!(bestNow&&bestKind==='history'&&current==='overall'))press('#bests [data-kind=history]')();}],
+    ['Spin the wheel','random game',inKit('[data-wheel]')],
+    ['Knockout cup','bracket tournament game',inKit('[data-cup]')],
+    ['Who ranks higher?','quiz game duel',inKit('[data-duel]')],
+    ['Random player','surprise',inKit('[data-random]')],
+    ['Copy top 10','share text',copy10],
+    ['List numbers','stats count region mode',stats],
+    ...Object.entries(MODES).filter(([k])=>k!=='overall'&&k!=='retired').map(([k,v])=>[`Only ${v} players`,'filter mode',()=>filtered('mode',k)]),
+    ...['NA','EU','AS','SA','AF','OC'].map(r=>[`Only ${r} players`,'filter region',()=>filtered('region',r)]),
+    ['Only my favourites','filter saved',()=>filtered('fav',true)],
+    [`Calm mode: ${root.classList.contains('calm')?'on':'off'}`,'animations lag speed motion',()=>{flag('calm',root.classList.toggle('calm'));}],
+    [`Big text: ${root.classList.contains('bigtext')?'on':'off'}`,'font size read',()=>{flag('bigtext',root.classList.toggle('bigtext'));}],
+    ['Favourites','saved players',press('#favs')],
+    ['Saves','tier edits backup export import',press('#save')],
+    ['Edit mode','change tiers',press('#edit')],
+    ['Bright or dark','theme light',press('#theme')],
+    ['Popular creators','youtubers',press('#panel [data-pop]')],
+    ['Refresh','reload update',press('#reload')],
+  ];
+  function toolbox(){
+    const list=tools();
+    const d=dlg('<b style="font-size:18px">Tools</b><input id="tq" placeholder="Search tools, players or a rank number" autocomplete="off"><div id="tl"></div>');
+    let found=[];
+    const fill=()=>{
+      const q=$('tq').value.trim().toLowerCase(),num=Number(q.replace('#',''));
+      found=list.filter(([t,k])=>(t+' '+k).toLowerCase().includes(q));
+      if(q){
+        if(num>=1&&num<=names_().length)found.unshift([`Jump to #${num}`,'',()=>{showToday();pick.mode=pick.region='';pick.fav=false;filter();document.querySelector(`.bestrow[data-no="${num}"]`)?.scrollIntoView({block:'center'});bestPaint();}]);
+        for(const n of names_().filter(n=>(n+' '+shown_(n)).toLowerCase().includes(q)).slice(0,6))found.push([`Open ${shown_(n)}`,'',()=>search(bestFound.get(n)||{name:n})]);
+      }
+      $('tl').innerHTML=found.map(([t],i)=>`<button data-t="${i}">${esc(t)}</button>`).join('')||'<small>Nothing matches.</small>';
+    };
+    $('tq').addEventListener('input',fill);fill();
+    d.onclick=e=>{const b=e.target.closest('button');if(!b)return;d.close();if(b.dataset.t!=='close')found[b.dataset.t][2]();};
+  }
+  const btn=document.createElement('button');btn.id='toolsbtn';btn.textContent='Search tools and features';btn.addEventListener('click',toolbox);bests.after(btn);
+  kit.querySelector('input').addEventListener('input',()=>{filter();bestPaint();});
+  const out=document.getElementById('out');
+  if(typeof MutationObserver!=='undefined'&&out)new MutationObserver(()=>{if(pick.mode||pick.region||pick.fav)filter();}).observe(out,{childList:true});
+  setInterval(()=>{if(!kit.hidden)filter();},800);
 })();
 
 // Speed. The background pictures sit at the end of the file, and only the ones on screen are turned on.
