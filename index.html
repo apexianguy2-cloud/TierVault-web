@@ -575,6 +575,7 @@ html[data-skin] #tabs button.on,html[data-skin] #f button,html[data-skin] #menub
 .duel{display:flex;gap:10px;margin:14px 0}.duel button{flex:1;padding:26px 6px;border-radius:16px;font-weight:900;font-size:16px;color:#fff;border:0;background:linear-gradient(160deg,var(--acc),var(--a2));overflow-wrap:anywhere}
 .duel button.right{background:#15803d}.duel button.wrong{background:#b91c1c}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+html.listing body::before{animation:none!important}
 </style>
 </head>
 <body>
@@ -1354,6 +1355,7 @@ function put(html){
   const out=$('out');
   if(!document.createElement||!out.replaceChildren){out.innerHTML=html;return;}
   const next=document.createElement('template');next.innerHTML=html;
+  if(bestNow&&patchBest(out,next))return;
   const old=new Map();for(const el of out.children||[])if(el.drawn)old.set(el.drawn,el);
   out.replaceChildren(...[...next.content.children].map(el=>{
     if(!el.classList.contains('card')&&!el.classList.contains('bestrow'))return el;
@@ -1502,6 +1504,20 @@ if(typeof document!=='undefined'&&document.querySelector){
     });
     setInterval(bestMarks,700);
   }
+}
+// a redraw of Best of today changes rows in place: taking them out and back in makes them flash
+function patchBest(out,next){
+  const a=[...out.children],b=[...next.content.children],row=x=>x.classList.contains('bestrow');
+  if(a.length!==b.length||!a.some(row)||!a.every((x,i)=>row(x)===row(b[i])&&(!row(x)||x.dataset.name===b[i].dataset.name)))return false;
+  a.forEach((x,i)=>{
+    const y=b[i];
+    if(!row(x)){if(x.outerHTML!==y.outerHTML)x.replaceWith(y);return;}
+    const src=y.outerHTML;if(x.drawn===src)return;
+    if(y.dataset.id)x.dataset.id=y.dataset.id;
+    for(const c of ['.nm','.face']){const o=x.querySelector(c),n=y.querySelector(c);if(o&&n&&o.innerHTML!==n.innerHTML&&!(c==='.nm'&&names[x.dataset.id]))o.innerHTML=n.innerHTML;}
+    x.drawn=src;
+  });
+  return true;
 }
 function draw(){
   const {k,data}=view,was=$('out').querySelector?.('.cols')?.scrollLeft;
@@ -2769,7 +2785,8 @@ show('overall');
   });
   function tend(){
     kit.hidden=!(bestNow&&bestKind==='today'&&current==='overall'&&!profile);
-    if(io)for(const r of document.querySelectorAll('.bestrow,.row.card'))if(!seen.has(r)){seen.add(r);io.observe(r);}
+    root.classList.toggle('listing',!kit.hidden);
+    if(io)for(const r of document.querySelectorAll('.row.card'))if(!seen.has(r)){seen.add(r);io.observe(r);}
     if(!kit.hidden&&input.value)filter();
   }
   const out=document.getElementById('out');
