@@ -525,6 +525,7 @@ body:not(:has(#out [data-x])){
 .row.bestrow{content-visibility:visible!important}
 #panel #theme,#panel #edit{width:auto!important;height:44px!important;flex:1;flex-direction:row;gap:8px;font-size:13.5px}
 #panel #edit svg{width:24px;height:24px}#panel #edit small{font-size:13.5px}
+#bests{display:flex;gap:8px;margin:8px 0}#bests button{flex:1;padding:12px 6px;font-weight:800;border-radius:14px}#bests button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 </style>
 </head>
 <body>
@@ -536,7 +537,7 @@ body:not(:has(#out [data-x])){
 <div class="bar"><small id="status"></small><span class="tools"><button id="theme"></button><button id="edit" aria-label="Edit mode"><svg viewBox="0 0 100 100" aria-hidden="true"><g class="wing"><path d="M26 40L3 28l11 16L4 48l13 11-7 6 20 4zM74 40l23-12-11 16 10 4-13 11 7 6-20 4z"/></g><path class="rim" d="M50 8l33 19v42L50 92 17 69V27z"/><path class="core" d="M50 16l26 15v34L50 83 24 65V31z"/><g transform="rotate(45 50 50)"><path fill="#fff" d="M43 24h14v38l-7 14-7-14z"/><path fill="#ffb4c1" d="M43 20q7-6 14 0v8H43z"/><path fill="#3b2a10" d="M46.500 68h7L50 76z"/><path stroke="#c9cfe8" stroke-width="3" d="M50 30v30"/></g><path fill="#fff" d="M81 6l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" class="star"/></svg><small>Edit</small></button><button id="menubtn" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 6.500C7 2.500 10 2.500 12 5.500s5 3 8.500-1M3.500 13C7 9 10 9 12 12s5 3 8.500-1M3.500 19.500C7 15.500 10 15.500 12 18.500s5 3 8.500-1"/></svg></button></span></div>
 <div id="panel" hidden><div class="line"><button id="reload">Refresh</button><button id="save">Saves</button><button id="favs">Favourites</button></div>
 <div class="line"><button data-ov="all">All tiers</button><button data-ov="cur">Current</button><button data-ov="ret">Retired</button></div>
-<div class="line"><button data-pop>Popular creators</button></div><div class="line"><button data-best>Best right now</button></div></div>
+<div class="line"><button data-pop>Popular creators</button></div></div>
 <div class="note" id="note" hidden>Custom edits on this device. Not real MCTiers rankings.</div>
 <div id="out"><p>If this message stays, this viewer is not running the app. Open the file in Chrome.</p></div>
 <button id="more" hidden>Load more</button>
@@ -1336,7 +1337,7 @@ async function bestLoad(){
 function bestView(){
   bestLoad().catch(()=>{bestJob=false;});
   let no=0;
-  return '<p class="bestnote"><b>Best right now</b><br>281 players picked for what they have done, researched 28 Dec 2026. The order is a judgement call. Does not update by itself.</p>'
+  return '<p class="bestnote"><b>Best of today</b><br>281 players picked for what they have done, researched 28 Dec 2026. The order is a judgement call. Does not update by itself.</p>'
     +BEST.map(([title,list])=>(title?`<p class="bestnote"><b>${title}</b></p>`:'')+list.map(([name,why])=>{
       const p=bestFound.get(name);no++;
       if(p&&(!known[p.uuid]||p.rankings))known[p.uuid]=p;
@@ -1408,12 +1409,57 @@ if(typeof document!=='undefined'&&document.querySelector){
     for(const b of [t,ed])b.addEventListener('click',e=>{e.stopPropagation();openPanel(false);});
   }
 }
+
+// Best of history: every mode's highest tier ever held, added up
+let bestKind='today',histList=null,histJob=false;
+const peakScore=p=>Object.values(p.rankings||{}).reduce((n,r)=>n+points(r),0);
+async function histLoad(){
+  if(histJob||histList)return;
+  histJob=true;
+  try{
+    const all=new Map();
+    for(let i=0;i<8;i++){
+      const part=await page(`/mode/overall?from=${i*50}&count=50`);
+      for(const p of part)all.set(p.uuid,p);
+      if(part.length<50)break;
+    }
+    histList=[...all.values()];
+    if(bestNow&&view?.k==='overall'&&!profile)draw();
+  }catch(e){$('status').textContent='Could not load history, tap the button again';}
+  histJob=false;
+}
+function histView(){
+  const head='<p class="bestnote"><b>Best of history</b><br>Top 100 by career peaks: the highest tier held in every mode, retired ones included, added up. Taken from the first 400 players on MCTiers.</p>';
+  if(!histList){histLoad();return head+'<div class="skel"></div>'.repeat(4);}
+  const top=histList.map(mine).map(p=>[p,peakScore(p)]).sort((a,b)=>b[1]-a[1]||b[0].points-a[0].points).slice(0,100);
+  return head+top.map(([p,n],i)=>{const html=card({...p,points:n},p.rankings,i+1,false);known[p.uuid]=p;return html;}).join('');
+}
+// the two list buttons sit on the page, above the list
+function bestMarks(){
+  const box=document.getElementById?.('bests');if(!box?.querySelectorAll)return;
+  for(const b of box.querySelectorAll('button'))b.className=bestNow&&current==='overall'&&b.dataset.kind===bestKind?'on':'';
+}
+if(typeof document!=='undefined'&&document.querySelector){
+  const bar=document.querySelector('.bar');
+  if(bar?.after&&document.createElement){
+    const box=document.createElement('div');box.id='bests';
+    box.innerHTML='<button data-kind="today">Best of today</button><button data-kind="history">Best of history</button>';
+    bar.after(box);
+    box.addEventListener('click',e=>{
+      const b=e.target.closest('button');if(!b)return;
+      bestNow=!(bestNow&&current==='overall'&&bestKind===b.dataset.kind);
+      bestKind=b.dataset.kind;current='overall';if(bestNow){ov='all';pop=false;}
+      openPanel(false);apply();$('more').hidden=bestNow;bestMarks();
+    });
+    setInterval(bestMarks,700);
+  }
+}
 function draw(){
   const {k,data}=view,was=$('out').querySelector?.('.cols')?.scrollLeft;
   let html='';
   if(pop)loadCreators();
   if(bestNow&&k==='overall'){
-    html=bestView();
+    html=bestKind==='history'?histView():bestView();
   }else if(pop&&(k==='overall'||(k==='retired'&&!view.mode))){
     html=creatorView();
   }else if(pop&&ov==='ret'&&k!=='retired'){
