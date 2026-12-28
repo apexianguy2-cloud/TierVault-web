@@ -527,6 +527,55 @@ body:not(:has(#out [data-x])){
 #panel #edit svg{width:24px;height:24px}#panel #edit small{font-size:13.5px}
 #bests{display:flex;gap:8px;margin:8px 0}#bests button{flex:1;padding:12px 6px;font-weight:800;border-radius:14px}#bests button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 </style>
+<style id="wow">
+html[data-skin="nebula"]{--acc:#8b5cf6;--a2:#ec4899;--a3:#22d3ee}
+html[data-skin="inferno"]{--acc:#ef4444;--a2:#f97316;--a3:#facc15}
+html[data-skin="emerald"]{--acc:#059669;--a2:#22c55e;--a3:#a3e635}
+html[data-skin="ocean"]{--acc:#2563eb;--a2:#06b6d4;--a3:#5eead4}
+html[data-skin="sunset"]{--acc:#db2777;--a2:#f43f5e;--a3:#fbbf24}
+html:not(.light)[data-skin="nebula"]{--bg:#0c0a1a;--card:#17142b;--line:#342c5c}
+html:not(.light)[data-skin="inferno"]{--bg:#140807;--card:#211110;--line:#52241d}
+html:not(.light)[data-skin="emerald"]{--bg:#06110c;--card:#0f1f17;--line:#1f4a34}
+html:not(.light)[data-skin="ocean"]{--bg:#06101c;--card:#0e1c2e;--line:#1e3f63}
+html:not(.light)[data-skin="sunset"]{--bg:#150814;--card:#231024;--line:#54224a}
+html[data-skin] body{background:var(--bg)}
+html[data-skin] body::before{content:"";position:fixed;inset:-30%;z-index:-1;pointer-events:none;will-change:transform;opacity:.5;
+ background:radial-gradient(circle at 25% 25%,var(--acc),transparent 32%),radial-gradient(circle at 75% 35%,var(--a2),transparent 30%),radial-gradient(circle at 45% 75%,var(--a3),transparent 26%);animation:aurora 18s ease-in-out infinite alternate}
+html.light[data-skin] body::before{opacity:.28}
+@keyframes aurora{to{transform:translate(9%,7%) rotate(25deg) scale(1.12)}}
+h1 .word{filter:drop-shadow(0 0 8px var(--a2))!important;animation:glow 4s ease-in-out infinite}
+@keyframes glow{50%{filter:drop-shadow(0 0 16px var(--a3))}}
+html[data-skin] #tabs button.on,html[data-skin] #f button,html[data-skin] #menubtn.on{background:linear-gradient(120deg,var(--acc),var(--a2),var(--a3),var(--acc))!important;background-size:300% 100%!important;animation:flow2 6s linear infinite!important;border-color:transparent;color:#fff;text-shadow:0 1px 3px #000a}
+@keyframes flow2{to{background-position:300% 0}}
+#tabs button.on svg,#tabs button.on img{animation:bounce 1.6s ease-in-out infinite}
+@keyframes bounce{50%{transform:translateY(-4px) scale(1.08)}}
+#bests button{position:relative;overflow:hidden;color:#fff;border:0;text-shadow:0 1px 3px #000a}
+#bests button[data-kind=today]{background:linear-gradient(135deg,#f43f5e,#f97316)!important}
+#bests button[data-kind=history]{background:linear-gradient(135deg,#7c3aed,#06b6d4)!important}
+#bests button.on{box-shadow:0 0 0 3px #fff,0 0 22px var(--a2)}
+#bests button::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,#fff7,transparent);animation:shine 3.5s ease-in-out infinite}
+@keyframes shine{60%,100%{left:130%}}
+.bestrow{border-width:2px!important;border-color:var(--line)!important;transition:transform .12s}
+.bestrow:active,.row.card:active{transform:scale(.98)}
+.bestrow[data-no="1"]{border-color:#ffd54a!important;box-shadow:0 0 22px #ffd54a88}
+.bestrow[data-no="2"]{border-color:#dfe7ff!important;box-shadow:0 0 18px #c9d4ff77}
+.bestrow[data-no="3"]{border-color:#ff9d55!important;box-shadow:0 0 18px #ff8a3d77}
+.bestrow .bestno{background:linear-gradient(180deg,#fff6b0,#ffb300);-webkit-background-clip:text;background-clip:text;color:transparent!important;text-shadow:none!important;font-weight:900;font-size:24px;filter:drop-shadow(0 1px 2px #000)}
+#kit{display:flex;flex-direction:column;gap:8px;margin:8px 0}#kit[hidden]{display:none}
+#kit input{width:100%;box-sizing:border-box;padding:11px 14px;border-radius:14px;border:2px solid var(--acc);background:var(--card);color:var(--text);font:inherit}
+#kit div{display:flex;gap:6px}#kit button{flex:1;padding:10px 2px;border-radius:12px;font-weight:800;border:1px solid var(--line);background:var(--card);color:var(--text)}
+#kit button.hot{background:linear-gradient(120deg,var(--a2),var(--acc));color:#fff;border:0}
+.skins{display:flex;gap:10px;justify-content:center;padding:8px 0}
+.skins button{flex:none!important;width:40px;height:40px;border-radius:50%!important;padding:0!important;border:3px solid #fff3}
+.skins button.on{border-color:#fff;transform:scale(1.15)}
+#up{position:fixed;right:14px;bottom:18px;z-index:40;width:52px;height:52px;border-radius:50%;border:0;color:#fff;font-size:22px;background:linear-gradient(135deg,var(--acc),var(--a2));box-shadow:0 6px 18px #000a}
+#up[hidden]{display:none}
+#prog{position:fixed;top:0;left:0;height:4px;width:100%;z-index:50;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--a3),var(--a2),var(--acc));pointer-events:none}
+.spark{position:fixed;width:8px;height:8px;border-radius:2px;z-index:60;pointer-events:none}
+.duel{display:flex;gap:10px;margin:14px 0}.duel button{flex:1;padding:26px 6px;border-radius:16px;font-weight:900;font-size:16px;color:#fff;border:0;background:linear-gradient(160deg,var(--acc),var(--a2));overflow-wrap:anywhere}
+.duel button.right{background:#15803d}.duel button.wrong{background:#b91c1c}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+</style>
 </head>
 <body>
 <main>
@@ -2647,6 +2696,97 @@ $('more').onclick=more;
 refresh();
 try{localStorage.removeItem('tv:hist');}catch(e){}
 show('overall');
+
+// colour themes, tools for the best list, and a bit of motion
+(()=>{
+  if(typeof document==='undefined'||!document.body?.appendChild||!document.querySelector)return;
+  const root=document.documentElement,SKINS={nebula:['#8b5cf6','#ec4899'],inferno:['#ef4444','#facc15'],emerald:['#059669','#a3e635'],ocean:['#2563eb','#5eead4'],sunset:['#db2777','#fbbf24']};
+  const el=(tag,props)=>Object.assign(document.createElement(tag),props);
+  const calm=()=>globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
+  let skin_='nebula';try{skin_=localStorage.getItem('tv:skin')||skin_;}catch(e){}
+  if(!SKINS[skin_])skin_='nebula';
+  root.dataset.skin=skin_;
+  const panel=document.getElementById('panel');
+  if(panel){
+    const line=el('div',{className:'skins'});
+    for(const [k,[a,b]] of Object.entries(SKINS)){
+      const s=el('button',{title:k});s.setAttribute('aria-label','Theme '+k);s.style.background=`linear-gradient(135deg,${a},${b})`;s.className=k===skin_?'on':'';
+      s.addEventListener('click',e=>{e.stopPropagation();root.dataset.skin=k;try{localStorage.setItem('tv:skin',k);}catch(err){}for(const o of line.children)o.className=o===s?'on':'';});
+      line.appendChild(s);
+    }
+    panel.appendChild(line);
+  }
+  const all=()=>BEST.flatMap(s=>s[1]).map(x=>x[0]);
+  const open=name=>search(bestFound.get(name)||{name});
+  // tools above Best of today
+  const kit=el('div',{id:'kit',hidden:true});
+  kit.innerHTML='<input placeholder="Find a player in this list" autocomplete="off"><div><button data-go="1">Top</button><button data-go="50">#50</button><button data-go="100">#100</button><button data-go="200">#200</button></div><div><button class="hot" data-random>Random player</button><button class="hot" data-duel>Who ranks higher?</button></div>';
+  const bests=document.getElementById('bests');bests?.after?.(kit);
+  const input=kit.querySelector('input');
+  function filter(){
+    const q=(input?.value||'').trim().toLowerCase();
+    for(const r of document.querySelectorAll('.bestrow')){
+      const hide=q&&!(r.dataset.name+' '+(r.querySelector('.nm')?.textContent||'')).toLowerCase().includes(q);
+      r.style.display=hide?'none':'';
+    }
+  }
+  input?.addEventListener('input',()=>{filter();bestPaint();});
+  let streak=0;
+  function duel(){
+    const d=$('dlg'),names_=all(),pick=()=>Math.floor(Math.random()*Math.min(names_.length,100));
+    const a=pick();let b=pick();while(b===a)b=pick();
+    d.innerHTML=`<button class="x" data-d="close" aria-label="Close">&times;</button><b style="font-size:19px">Who ranks higher?</b><br><small>Best of today, top 100. Streak: <span id="streak">${streak}</span></small><div class="duel"><button data-d="${a}">${esc(names_[a])}</button><button data-d="${b}">${esc(names_[b])}</button></div><small id="said">Tap one.</small>`;
+    let done=false;d.onchange=null;
+    d.onclick=e=>{
+      const t=e.target.closest('button');if(!t)return;
+      if(t.dataset.d==='close'){d.close();return;}
+      if(t.dataset.d==='next'){duel();return;}
+      if(done)return;done=true;
+      const mineNo=Number(t.dataset.d),win=Math.min(a,b),ok=mineNo===win;
+      streak=ok?streak+1:0;$('streak').textContent=streak;
+      for(const x of d.querySelectorAll('.duel button'))x.className=Number(x.dataset.d)===win?'right':'wrong';
+      $('said').innerHTML=`${ok?'Correct.':'Nope.'} ${esc(names_[a])} is #${a+1}, ${esc(names_[b])} is #${b+1}. <button data-d="next">Next</button>`;
+    };
+    if(!d.open)d.showModal();
+  }
+  kit.addEventListener('click',e=>{
+    const t=e.target.closest('button');if(!t)return;
+    if(t.dataset.go){input.value='';filter();document.querySelector(`.bestrow[data-no="${t.dataset.go}"]`)?.scrollIntoView({block:'center'});bestPaint();}
+    else if(t.dataset.random!==undefined){const n=all();open(n[Math.floor(Math.random()*n.length)]);}
+    else if(t.dataset.duel!==undefined)duel();
+  });
+  // back to top and a reading bar
+  const up=el('button',{id:'up',hidden:true,textContent:'\u2191'});up.setAttribute('aria-label','Back to top');
+  const prog=el('div',{id:'prog'});document.body.appendChild(up);document.body.appendChild(prog);
+  up.addEventListener('click',()=>scrollTo({top:0,behavior:'smooth'}));
+  let due=false;
+  addEventListener('scroll',()=>{if(due)return;due=true;requestAnimationFrame(()=>{due=false;
+    const max=root.scrollHeight-innerHeight;prog.style.transform=`scaleX(${max>0?Math.min(1,scrollY/max):0})`;up.hidden=scrollY<700;});},{passive:true});
+  // rows slide in once, the first time they are near the screen
+  const seen=new WeakSet(),io=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(list=>{
+    for(const x of list){if(!x.isIntersecting)continue;io.unobserve(x.target);
+      if(!calm())x.target.animate?.([{opacity:0,transform:'translateX(-28px) scale(.96)'},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.9,.3,1.2)'});}
+  });
+  function tend(){
+    kit.hidden=!(bestNow&&bestKind==='today'&&current==='overall'&&!profile);
+    if(io)for(const r of document.querySelectorAll('.bestrow,.row.card'))if(!seen.has(r)){seen.add(r);io.observe(r);}
+    if(!kit.hidden&&input.value)filter();
+  }
+  const out=document.getElementById('out');
+  if(typeof MutationObserver!=='undefined'&&out)new MutationObserver(tend).observe(out,{childList:true});
+  setInterval(tend,500);
+  // sparks where a button is pressed
+  addEventListener('pointerdown',e=>{
+    if(calm()||!e.target.closest?.('button'))return;
+    const c=SKINS[root.dataset.skin]||SKINS.nebula;
+    for(let i=0;i<8;i++){
+      const s=el('i',{className:'spark'});s.style.cssText=`left:${e.clientX}px;top:${e.clientY}px;background:${c[i%2]}`;document.body.appendChild(s);
+      const a=i*Math.PI/4,done=()=>s.remove();
+      const anim=s.animate?.([{transform:'none',opacity:1},{transform:`translate(${Math.cos(a)*46}px,${Math.sin(a)*46}px) rotate(180deg) scale(.2)`,opacity:0}],{duration:420,easing:'ease-out'});
+      anim?anim.onfinish=done:done();
+    }
+  },{passive:true});
+})();
 
 // Speed. The background pictures sit at the end of the file, and only the ones on screen are turned on.
 let bgData=null;
