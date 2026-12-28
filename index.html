@@ -577,6 +577,33 @@ html[data-skin] #tabs button.on,html[data-skin] #f button,html[data-skin] #menub
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 html.listing body::before{animation:none!important}
 </style>
+<style id="wow2">
+@property --wa{syntax:'<angle>';inherits:false;initial-value:0deg}
+#f input,#f button,#kit input,#kit button,#bests button,#tabs button,#panel button{border-radius:999px!important}
+#tabs button{border-radius:28px!important}
+.bestrow{border-radius:42px 16px 42px 16px!important}
+.row.card:not(.prof){border-radius:36px 14px 36px 14px}
+.bestrow:nth-of-type(even){border-radius:16px 42px 16px 42px!important}
+.bestrow[data-no="1"]::after,.bestrow[data-no="2"]::after,.bestrow[data-no="3"]::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:3px;pointer-events:none;
+ background:conic-gradient(from var(--wa),var(--acc),var(--a2),var(--a3),#fff,var(--acc));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:wa 3s linear infinite}
+@keyframes wa{to{--wa:360deg}}
+.bestrow .face{border-radius:50%;box-shadow:0 0 0 2px var(--a2)}
+h1 .logo{animation:flip3d 7s ease-in-out infinite}
+@keyframes flip3d{0%,70%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
+#menubtn svg{transition:transform .4s}#menubtn.on svg{transform:rotate(180deg)}
+#kit button.wild{background:linear-gradient(120deg,var(--a3),var(--a2),var(--acc));color:#fff;border:0;text-shadow:0 1px 3px #000a}
+#ring{height:215px;perspective:800px;position:relative;overflow:hidden;touch-action:pan-y;border-radius:50% 50% 34px 34px/22% 22% 34px 34px;background:radial-gradient(ellipse at 50% 100%,var(--acc),transparent 70%),var(--card);display:block!important}
+#spin{position:absolute;left:50%;top:14px;width:0;height:0;transform-style:preserve-3d}
+#spin button{position:absolute;left:-52px;top:0;width:104px;height:185px;padding:6px 2px!important;border-radius:52px 52px 18px 18px!important;background:linear-gradient(170deg,var(--a2),var(--card) 75%)!important;border:2px solid #fff5!important;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;backface-visibility:hidden}
+#spin img{height:128px;width:100%;object-fit:contain;pointer-events:none}
+#spin b{font-size:11px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.wheelbox{position:relative;width:250px;height:250px;margin:16px auto}
+.wheel{width:100%;height:100%;border-radius:50%;border:6px solid #fff;box-sizing:border-box;position:relative;transition:transform 3.6s cubic-bezier(.12,.7,.1,1)}
+.wheel span{position:absolute;left:50%;top:50%;width:104px;transform-origin:0 0;font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap;overflow:hidden}
+.pin{position:absolute;left:50%;top:-10px;margin-left:-12px;border:12px solid transparent;border-top:22px solid #ffd54a;z-index:2}
+.champ{animation:champ .9s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes champ{from{transform:rotate(-200deg) scale(.1);opacity:0}}
+</style>
 </head>
 <body>
 <main>
@@ -2803,6 +2830,85 @@ show('overall');
       anim?anim.onfinish=done:done();
     }
   },{passive:true});
+})();
+
+// spinning top ten, a wheel, a knockout cup and tilting rows
+(()=>{
+  const kit=typeof document!=='undefined'&&document.getElementById?.('kit');
+  if(!kit?.insertAdjacentHTML||!kit.querySelector)return;
+  const calm=()=>globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
+  const names_=()=>BEST.flatMap(s=>s[1]).map(x=>x[0]);
+  const shown_=n=>{const p=bestFound.get(n);return (p&&(names[p.uuid]||p.name))||n;};
+  const open=n=>search(bestFound.get(n)||{name:n});
+  const shuffle=l=>{for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]];}return l;};
+  kit.insertAdjacentHTML('afterbegin','<div id="ring"><div id="spin"></div></div>');
+  kit.insertAdjacentHTML('beforeend','<div><button class="wild" data-wheel>Spin the wheel</button><button class="wild" data-cup>Knockout cup</button></div>');
+  const ring=document.getElementById('ring'),spin=document.getElementById('spin');
+  const top=names_().slice(0,10),step=360/top.length;
+  spin.innerHTML=top.map((n,i)=>`<button data-top="${i}" style="transform:rotateY(${i*step}deg) translateZ(172px)"><b>#${i+1}</b><img alt="" loading="lazy"><b>${esc(n)}</b></button>`).join('');
+  const cards=[...spin.children];
+  let angle=0,speed=.25,drag=null,moved=0;
+  function faces(){
+    top.forEach((n,i)=>{const p=bestFound.get(n),img=cards[i].querySelector('img'),src=`${CRAFTY}/3d/full/${encodeURIComponent(p?.uuid||n)}`;
+      if(img.getAttribute('src')!==src)img.src=src;cards[i].lastElementChild.textContent=shown_(n);});
+  }
+  ring.addEventListener('pointerdown',e=>{drag=e.clientX;moved=0;speed=0;});
+  addEventListener('pointermove',e=>{if(drag===null)return;const d=e.clientX-drag;drag=e.clientX;moved+=Math.abs(d);angle+=d*.5;speed=d*.5;},{passive:true});
+  const let_go=()=>{drag=null;};
+  addEventListener('pointerup',let_go);addEventListener('pointercancel',let_go);
+  spin.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&moved<8)open(top[b.dataset.top]);});
+  (function turn(){
+    requestAnimationFrame(turn);
+    if(kit.hidden||ring.getBoundingClientRect().bottom<0)return;
+    if(drag===null){speed+=((calm()?0:.25)-speed)*.03;angle+=speed;}
+    spin.style.transform=`translateZ(-172px) rotateY(${angle}deg)`;
+  })();
+  setInterval(()=>{if(!kit.hidden)faces();},1500);
+
+  const dlg=body=>{const d=$('dlg');d.innerHTML=`<button class="x" data-w="close" aria-label="Close">&times;</button>${body}`;d.onchange=null;if(!d.open)d.showModal();return d;};
+  function wheel(){
+    const l=shuffle(names_().slice(0,100)).slice(0,10),cols=['var(--acc)','var(--a2)','var(--a3)','#334155'];
+    const bg=l.map((_,i)=>`${cols[i%4===0&&i===l.length-1?1:i%4]} ${i*36}deg ${(i+1)*36}deg`).join(',');
+    const d=dlg(`<b style="font-size:19px">Spin the wheel</b><div class="wheelbox"><i class="pin"></i><div class="wheel" style="background:conic-gradient(${bg})">${l.map((n,i)=>`<span style="transform:rotate(${i*36+18-90}deg) translate(20px,-7px)">${esc(shown_(n))}</span>`).join('')}</div></div><div class="duel"><button data-w="spin">SPIN</button></div><small id="won">Ten players from the top 100.</small>`);
+    let turns=0,busy=false;
+    d.onclick=e=>{
+      const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.w==='close')return d.close();
+      if(b.dataset.w==='see'){d.close();return open(l[b.dataset.i]);}
+      if(b.dataset.w!=='spin'||busy)return;
+      busy=true;const i=Math.floor(Math.random()*l.length);turns+=6;
+      d.querySelector('.wheel').style.transform=`rotate(${turns*360-(i*36+18)}deg)`;
+      $('won').textContent='Spinning...';
+      setTimeout(()=>{busy=false;if($('won'))$('won').innerHTML=`<b>${esc(shown_(l[i]))}</b> <button data-w="see" data-i="${i}">Open profile</button>`;},3700);
+    };
+  }
+  function cup(){
+    let round=shuffle(names_().slice(0,32)).slice(0,8),next=[];
+    const draw_=()=>{
+      if(round.length===1){const n=round[0];$('dlg').innerHTML=`<button class="x" data-w="close" aria-label="Close">&times;</button><div class="champ" style="text-align:center"><b style="font-size:22px">Your champion</b><br><img alt="" style="height:220px" src="${CRAFTY}/3d/full/${encodeURIComponent(bestFound.get(n)?.uuid||n)}"><h2>${esc(shown_(n))}</h2></div><div class="duel"><button data-w="again">New cup</button></div>`;return;}
+      const label=round.length+next.length*2>4?'Quarter final':round.length+next.length*2>2?'Semi final':'Final';
+      dlg(`<b style="font-size:19px">${label}</b><br><small>Tap who you think wins.</small><div class="duel champ"><button data-w="0">${esc(shown_(round[0]))}</button><button data-w="1">${esc(shown_(round[1]))}</button></div>`);
+    };
+    draw_();
+    $('dlg').onclick=e=>{
+      const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.w==='close')return $('dlg').close();
+      if(b.dataset.w==='again')return cup();
+      next.push(round[Number(b.dataset.w)]);round=round.slice(2);
+      if(!round.length){round=next;next=[];}
+      draw_();
+    };
+  }
+  kit.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.dataset.wheel!==undefined)wheel();else if(b?.dataset.cup!==undefined)cup();});
+  // rows lean as they pass the middle of the screen
+  let due=false;
+  addEventListener('scroll',()=>{if(due||calm()||kit.hidden)return;due=true;requestAnimationFrame(()=>{due=false;
+    for(const r of document.querySelectorAll('.bestrow')){
+      const b=r.getBoundingClientRect();if(b.bottom<0||b.top>innerHeight)continue;
+      const d=Math.max(-1,Math.min(1,(b.top+b.height/2-innerHeight/2)/(innerHeight/2)));
+      r.style.transform=`perspective(700px) rotateX(${(-d*9).toFixed(1)}deg) rotateZ(${(d*(r.dataset.no%2?1:-1)*.8).toFixed(2)}deg)`;
+    }
+  });},{passive:true});
 })();
 
 // Speed. The background pictures sit at the end of the file, and only the ones on screen are turned on.
